@@ -14,7 +14,7 @@ export const roadmap: RoadmapStage[] = [
     summary: "The language and runtime every other step builds on.",
     items: [
       { id: "cs-basics", title: "C# syntax, types and control flow", why: "Value vs. reference types, nullability and pattern matching come up in every code review.", link: { label: "C# docs", href: ms("dotnet/csharp/") } },
-      { id: "cs-oop", title: "Classes, records, interfaces and generics", why: "Records and generics are how modern .NET models data cleanly.", link: { label: "C# fundamentals", href: ms("dotnet/csharp/fundamentals/") } },
+      { id: "cs-oop", title: "Classes, records, interfaces and generics", why: "Records and generics are how modern .NET models data cleanly.", link: { label: "C# type system", href: ms("dotnet/csharp/fundamentals/types/") } },
       { id: "cs-linq", title: "LINQ and collections", why: "You'll query in-memory data and databases with the same LINQ skills.", link: { label: "LINQ", href: ms("dotnet/csharp/linq/") } },
       { id: "cs-async", title: "async/await and Tasks", why: "Every web request is async; getting this wrong causes deadlocks and thread starvation.", link: { label: "Async programming", href: ms("dotnet/csharp/asynchronous-programming/") } },
       { id: "cs-cli", title: "The dotnet CLI, projects and NuGet", why: "Creating, building and packaging projects without an IDE is a core professional skill.", link: { label: ".NET CLI", href: ms("dotnet/core/tools/") } },
