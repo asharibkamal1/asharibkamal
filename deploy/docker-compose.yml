@@ -1,6 +1,7 @@
 # Runs on the VPS in /opt/asharibkamal, next to the sahiustaad stack.
 # - web: the Next.js site. The shared Caddy (sahiustaad-prod-caddy-1) proxies asharibkamal.com to it
-#   over the "sahiustaad-prod_edge" network, so the site publishes no ports of its own.
+#   over the private "asharibkamal_proxy" network, which only Caddy and this site share. The site is NOT
+#   on sahiustaad's network, so it cannot reach the sahiustaad API/admin containers. It publishes no ports.
 # - db: PostgreSQL, reachable only by `web` (private "internal" network) and from the host itself on
 #   127.0.0.1:5433 (used for builds and backups). Never exposed to the internet.
 # Secrets (POSTGRES_PASSWORD, DATABASE_URL, API keys) live only in /opt/asharibkamal/.env.
@@ -36,7 +37,7 @@ services:
       db:
         condition: service_healthy
     networks:
-      - edge
+      - proxy
       - internal
     mem_limit: 768m
 
@@ -45,8 +46,9 @@ volumes:
     name: asharibkamal_pgdata
 
 networks:
-  edge:
-    name: sahiustaad-prod_edge
+  proxy:
+    # Created by deploy.sh; Caddy is attached to it (and re-attached every minute by cron if it's recreated).
+    name: asharibkamal_proxy
     external: true
   internal:
     name: asharibkamal_internal

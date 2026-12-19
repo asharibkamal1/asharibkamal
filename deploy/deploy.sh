@@ -55,6 +55,13 @@ if [ ! -f /etc/cron.d/asharibkamal-backup ]; then
   echo "==> Installed daily backup cron"
 fi
 
+# Private network shared only by Caddy and this site (keeps the site away from sahiustaad's containers).
+docker network inspect asharibkamal_proxy >/dev/null 2>&1 || docker network create asharibkamal_proxy >/dev/null
+docker network connect asharibkamal_proxy sahiustaad-prod-caddy-1 2>/dev/null || true
+# If sahiustaad redeploys and recreates Caddy, re-attach it within a minute (no-op otherwise).
+echo '* * * * * root docker network connect asharibkamal_proxy sahiustaad-prod-caddy-1 >/dev/null 2>&1' > /etc/cron.d/asharibkamal-proxy-net
+chmod 644 /etc/cron.d/asharibkamal-proxy-net
+
 echo "==> Starting database"
 docker compose up -d db >/dev/null 2>&1 || docker compose up -d db
 for i in $(seq 1 30); do
