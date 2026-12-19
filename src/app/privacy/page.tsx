@@ -11,7 +11,7 @@ export const metadata = pageMetadata({
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="October 22, 2026">
+    <LegalPage title="Privacy Policy" updated="December 19, 2026">
       <p>
         This policy explains what personal information {siteConfig.name} (&ldquo;I&rdquo;, &ldquo;me&rdquo;) collects
         through {siteConfig.domain} (the &ldquo;site&rdquo;), why, and the choices you have. I keep data collection to the
@@ -31,10 +31,6 @@ export default function PrivacyPage() {
           <strong>Purchases:</strong> when you buy a product, payment is handled by the checkout provider. I receive your
           name, email address and order details, but never your full card number.
         </li>
-        <li>
-          <strong>Usage analytics:</strong> anonymous, aggregated page-view statistics (pages visited, referrer, country,
-          device type). This analytics does not use cookies and does not identify you personally.
-        </li>
       </ul>
 
       <h2>How I use it</h2>
@@ -42,7 +38,6 @@ export default function PrivacyPage() {
         <li>To send the newsletter and the free resources you signed up for.</li>
         <li>To reply to your messages and enquiries.</li>
         <li>To deliver products you buy and provide support or refunds.</li>
-        <li>To understand which content is useful and improve the site.</li>
       </ul>
       <p>I never sell or rent your personal information.</p>
 
@@ -50,7 +45,8 @@ export default function PrivacyPage() {
       <p>I use trusted third-party services to run the site. They process data on my behalf:</p>
       <ul>
         <li>
-          <strong>Vercel</strong> — website hosting and cookie-free analytics.
+          <strong>Contabo</strong> — the server the site runs on. Like any web server, it keeps short-lived technical
+          logs (such as IP addresses) for security and troubleshooting.
         </li>
         <li>
           <strong>Kit (ConvertKit)</strong> — newsletter and email delivery.

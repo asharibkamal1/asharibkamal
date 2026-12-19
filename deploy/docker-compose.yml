@@ -1,0 +1,19 @@
+# Runs on the VPS in /opt/asharibkamal, next to the sahiustaad stack.
+# The shared Caddy (sahiustaad-prod-caddy-1) proxies asharibkamal.com to this container over the
+# "sahiustaad-prod_edge" network, so the site needs no ports of its own.
+
+services:
+  web:
+    image: asharibkamal-web:latest
+    container_name: asharibkamal-web
+    restart: unless-stopped
+    # Secrets (KIT_API_KEY, RESEND_API_KEY, ...) live only on the server in this file.
+    env_file: .env
+    networks:
+      - edge
+    mem_limit: 768m
+
+networks:
+  edge:
+    name: sahiustaad-prod_edge
+    external: true
