@@ -1,7 +1,8 @@
 import Image from "next/image";
-import { ArrowRight, Download, Gift, MapPin } from "lucide-react";
+import { ArrowRight, Check, Download, MapPin } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { newsletterConfig } from "@/modules/newsletter/config";
+import { SubscribeForm } from "@/modules/newsletter/components/subscribe-form";
 import { ButtonLink, Container } from "@/shared/ui/primitives";
 import { GitHubIcon, LinkedInIcon } from "@/shared/ui/brand-icons";
 
@@ -36,16 +37,23 @@ export function ProfileHero({
           <p className="mt-4 flex items-center gap-1.5 text-sm text-muted">
             <MapPin className="size-4" /> {siteConfig.location}
           </p>
+          {focus === "content" && (
+            <div className="mt-8 max-w-lg">
+              <SubscribeForm source="home-hero" buttonLabel="Join free" />
+              <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
+                {["One practical tip every week", "Real production code", `Free ${newsletterConfig.leadMagnet.title}`].map((b) => (
+                  <li key={b} className="flex items-center gap-1.5">
+                    <Check className="size-4 text-emerald-500" /> {b}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="mt-8 flex flex-wrap items-center gap-3">
             {focus === "content" ? (
-              <>
-                <ButtonLink href="/newsletter">
-                  <Gift className="size-4" /> Get the free starter kit
-                </ButtonLink>
-                <ButtonLink href="/hire-me" variant="outline">
-                  Hire me <ArrowRight className="size-4" />
-                </ButtonLink>
-              </>
+              <ButtonLink href="/hire-me" variant="outline">
+                Hire me <ArrowRight className="size-4" />
+              </ButtonLink>
             ) : (
               <ButtonLink href="/hire-me">
                 Hire me <ArrowRight className="size-4" />

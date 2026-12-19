@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Mail } from "lucide-react";
 import { siteConfig } from "@/config/site";
+import { getAllPosts } from "@/modules/blog";
+import { freeResources, freeTools } from "@/modules/free/catalog";
 import { Container } from "@/shared/ui/primitives";
 import { GitHubIcon, LinkedInIcon } from "@/shared/ui/brand-icons";
 
@@ -11,9 +13,21 @@ async function CopyrightYear() {
 }
 
 export function SiteFooter() {
+  // Featured and newest articles first, then the free roadmap and tools.
+  const posts = getAllPosts()
+    .filter((p) => !p.draft)
+    .sort((a, b) => Number(!!b.featured) - Number(!!a.featured))
+    .slice(0, 3)
+    .map((p) => ({ label: p.title.replace(/:.*/, ""), href: `/blog/${p.slug}` }));
+  const popular = [
+    ...posts,
+    { label: freeResources[0].title, href: freeResources[0].href },
+    ...freeTools.slice(0, 2).map((t) => ({ label: t.title, href: t.href })),
+  ];
+
   return (
     <footer className="mt-24 border-t border-border">
-      <Container className="grid gap-10 py-12 md:grid-cols-[2fr_1fr_1fr]">
+      <Container className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1.3fr_1fr]">
         <div>
           <p className="text-lg font-bold">
             Asharib<span className="text-gradient">Kamal</span>
@@ -35,6 +49,18 @@ export function SiteFooter() {
           <p className="text-sm font-semibold">Explore</p>
           <ul className="mt-3 space-y-2 text-sm text-muted">
             {[...siteConfig.nav, { label: "Tools I Use", href: "/resources" }, { label: "Contact", href: "/contact" }].map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className="hover:text-foreground">
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <p className="text-sm font-semibold">Popular</p>
+          <ul className="mt-3 space-y-2 text-sm text-muted">
+            {popular.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className="hover:text-foreground">
                   {item.label}

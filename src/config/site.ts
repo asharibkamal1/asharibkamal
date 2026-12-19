@@ -32,9 +32,16 @@ export const siteConfig = {
     linkedin: "https://www.linkedin.com/in/asharibkamal/",
     github: "https://github.com/asharibkamal1",
   },
+  /** One-line banner above the header. Set to null to hide it. */
+  announcement: {
+    text: "New: the free, interactive ASP.NET Core Developer Roadmap 2026",
+    href: "/free/dotnet-roadmap-2026",
+    cta: "Open the roadmap",
+  } as { text: string; href: string; cta: string } | null,
   nav: [
     { label: "Portfolio", href: "/portfolio" },
     { label: "Blog", href: "/blog" },
+    { label: "Free", href: "/free" },
     { label: "Products", href: "/products" },
     { label: "Newsletter", href: "/newsletter" },
     { label: "About", href: "/about" },

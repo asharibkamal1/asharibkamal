@@ -2,7 +2,8 @@ import { ArrowRight, Code2, Sparkles, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { getAllPosts, PostCard } from "@/modules/blog";
 import { NewsletterCta } from "@/modules/newsletter";
-import { projects, ProfileHero, ProjectCard, ServicesGrid, StatsRow, TestimonialsSection } from "@/modules/portfolio";
+import { HelpCards, SignatureSection } from "@/modules/home/sections";
+import { projects, ProfileHero, ProjectCard, StatsRow, TestimonialsSection } from "@/modules/portfolio";
 import { ButtonLink, Container, SectionHeading } from "@/shared/ui/primitives";
 
 // "Start here": one learning path per audience, each pointing at the content that serves it.
@@ -48,14 +49,16 @@ export default function HomePage() {
       <ProfileHero
         heading={
           <>
-            I build software that works — and teach you to <span className="text-gradient">build, ship & earn</span>.
+            Become a <span className="text-gradient">production-ready</span> .NET engineer, one tip a week.
           </>
         }
-        intro="I'm Asharib Kamal, a Senior .NET Engineer with 5+ years delivering enterprise systems for tax, insurance and manufacturing. Here I share practical guides on software engineering, AI and building online income."
+        intro="I'm Asharib Kamal, a senior .NET engineer who builds national-scale tax systems and my own SaaS products. Every week I share one practical lesson on .NET, AI and earning online — in a 5-minute read."
         focus="content"
       />
 
       <StatsRow />
+
+      <SignatureSection />
 
       <Container className="py-24" id="start-here">
         <SectionHeading
@@ -119,10 +122,7 @@ export default function HomePage() {
         </div>
       </Container>
 
-      <Container className="pb-24">
-        <SectionHeading eyebrow="Services" title="Need a .NET engineer?" description="I take on a limited number of freelance projects alongside my work." />
-        <ServicesGrid />
-      </Container>
+      <HelpCards />
 
       <TestimonialsSection />
 

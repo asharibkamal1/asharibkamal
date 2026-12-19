@@ -2,6 +2,7 @@ import { siteConfig } from "@/config/site";
 import { getAllPosts, getCategory } from "@/modules/blog";
 import { projects } from "@/modules/portfolio";
 import { products } from "@/modules/products";
+import { freeResources, freeTools } from "@/modules/free/catalog";
 import type { SearchItem } from "@/modules/search/types";
 
 // Static search index, built once at build time and fetched by the search dialog when opened.
@@ -41,5 +42,9 @@ export async function GET() {
     keywords: p.kind,
   }));
 
-  return Response.json([...posts, ...productItems, ...projectItems, ...pages]);
+  const freeItems: SearchItem[] = [...freeResources, ...freeTools]
+    .filter((f) => f.href.startsWith("/free/") || f.href.startsWith("/tools/"))
+    .map((f) => ({ type: "page", title: f.title, description: f.description, href: f.href, keywords: `free ${f.kind}` }));
+
+  return Response.json([...posts, ...freeItems, ...productItems, ...projectItems, ...pages]);
 }

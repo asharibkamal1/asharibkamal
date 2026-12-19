@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { siteConfig } from "@/config/site";
 import { JsonLd, personSchema, websiteSchema } from "@/modules/seo";
 import { SiteFooter } from "@/shared/layout/site-footer";
+import { AnnouncementBar } from "@/shared/layout/announcement-bar";
 import { SiteHeader } from "@/shared/layout/site-header";
 import { themeInitScript } from "@/shared/ui/theme-toggle";
 import "./globals.css";
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-surface focus:px-4 focus:py-2">
           Skip to content
         </a>
+        <AnnouncementBar />
         <SiteHeader />
         <main id="main" className="flex-1">
           {children}

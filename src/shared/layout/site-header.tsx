@@ -45,7 +45,7 @@ export function SiteHeader() {
         <div className="flex items-center gap-2">
           <SearchDialog />
           <ThemeToggle />
-          <ButtonLink href="/hire-me" className="hidden whitespace-nowrap sm:inline-flex">
+          <ButtonLink href="/hire-me" className="hidden whitespace-nowrap sm:inline-flex lg:hidden xl:inline-flex">
             Work with me
           </ButtonLink>
           <button
