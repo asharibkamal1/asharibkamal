@@ -9,7 +9,7 @@ import { sendContactMessage } from "../actions";
 import { budgets, projectTypes } from "../options";
 
 const inputClass =
-  "w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm outline-none transition-colors placeholder:text-muted focus:border-brand-2 aria-[invalid=true]:border-red-500";
+  "w-full rounded-xl border border-border bg-surface px-4 py-3 text-base outline-none sm:text-sm transition-colors placeholder:text-muted focus:border-brand-2 aria-[invalid=true]:border-red-500";
 
 function FieldError({ id, error }: { id: string; error?: string }) {
   if (!error) return null;

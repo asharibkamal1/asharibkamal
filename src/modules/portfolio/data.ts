@@ -144,7 +144,7 @@ export const projects: Project[] = [
     title: "Industrial ERP — Steel & Flour Mills",
     kind: "case-study",
     status: "Production",
-    tagline: "ERP modules and reporting deployed across multiple production sites.",
+    tagline: "ERP modules and RDLC reporting for steel and flour mills, built with ASP.NET Web Forms and SQL Server and deployed across multiple production sites.",
     description:
       "Built ERP features for steel and flour mills with ASP.NET Web Forms, SQL Server and RDLC reporting, and handled deployments at multiple sites.",
     role: "Junior Developer · Cloud Support",

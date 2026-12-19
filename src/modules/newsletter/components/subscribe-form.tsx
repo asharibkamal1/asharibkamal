@@ -56,7 +56,7 @@ export function SubscribeForm({
           aria-invalid={state.fieldErrors?.email ? true : undefined}
           aria-describedby={`msg-${source}`}
           className={cn(
-            "h-11 w-full flex-1 rounded-full border px-5 text-sm outline-none transition-colors",
+            "h-11 w-full flex-1 rounded-full border px-5 text-base outline-none sm:text-sm transition-colors",
             onDark
               ? "border-white/30 bg-white/15 text-white placeholder:text-white/70 focus:border-white"
               : "border-border bg-surface placeholder:text-muted focus:border-brand-2",

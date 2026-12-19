@@ -203,3 +203,15 @@ code[data-theme] span {
 [data-theme="dark"] code[data-theme] span {
   color: var(--shiki-dark);
 }
+
+/* Long file paths and identifiers must wrap on phones instead of widening the page. */
+.prose-brand [data-rehype-pretty-code-title] {
+  overflow-wrap: anywhere;
+}
+.prose-brand :where(:not(pre) > code) {
+  overflow-wrap: anywhere;
+}
+.prose-brand :where(figure) {
+  min-width: 0;
+  max-width: 100%;
+}
