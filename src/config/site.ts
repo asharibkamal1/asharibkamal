@@ -26,8 +26,8 @@ export const siteConfig = {
   location: "Islamabad, Pakistan",
   email: "asharibkamal1@gmail.com",
   photo: "/images/asharib-kamal.jpg",
-  // Set to "/asharib-kamal-cv.pdf" (file in /public) to show Download CV buttons. Keep phone numbers out of it.
-  cv: null as string | null,
+  // CV in /public (phone number removed). Set to null to hide the Download CV buttons. Keep phone numbers out of it.
+  cv: "/Asharib-Kamal-CV.pdf" as string | null,
   social: {
     linkedin: "https://www.linkedin.com/in/asharibkamal/",
     github: "https://github.com/asharibkamal1",
