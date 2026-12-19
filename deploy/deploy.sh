@@ -18,14 +18,14 @@ echo "==> Uploading $(git rev-parse --short HEAD)"
 "${SSH[@]}" "mkdir -p $DIR && rm -rf $DIR/src.new && mkdir $DIR/src.new"
 git archive --format=tar HEAD | "${SSH[@]}" "tar -x -C $DIR/src.new"
 scp -i "$KEY" -o BatchMode=yes -q deploy/docker-compose.yml "$HOST:$DIR/docker-compose.yml"
-scp -i "$KEY" -o BatchMode=yes -q deploy/backup.sh "$HOST:$DIR/backup.sh"
+scp -i "$KEY" -o BatchMode=yes -q deploy/backup.sh deploy/set-secrets.sh "$HOST:$DIR/"
 
 "${SSH[@]}" bash -s <<'REMOTE'
 set -euo pipefail
 DIR=/opt/asharibkamal
 cd "$DIR"
 rm -rf src && mv src.new src
-chmod 700 backup.sh
+chmod 700 backup.sh set-secrets.sh
 touch .env && chmod 600 .env
 
 # One-time: generate the database password on the server (never printed or sent anywhere).
