@@ -63,7 +63,7 @@ docker build -q --target migrator -t asharibkamal-migrator . >/dev/null
 docker run --rm --network host -e DATABASE_URL="$BUILD_DATABASE_URL" asharibkamal-migrator
 
 echo "==> Building image (pre-renders pages from the database)"
-docker build -q --network host --secret id=database_url,env=BUILD_DATABASE_URL -t asharibkamal-web:latest . >/dev/null
+docker build -q --network host --secret id=database_url,env=BUILD_DATABASE_URL --build-arg BUILD_ID="$(date +%s)" -t asharibkamal-web:latest . >/dev/null
 
 echo "==> Restarting site"
 cd "$DIR"

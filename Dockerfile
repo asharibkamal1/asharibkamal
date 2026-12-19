@@ -24,7 +24,10 @@ ARG NEXT_PUBLIC_SITE_URL=https://asharibkamal.com
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 # Pages are pre-rendered from the database, so the build reads it. The connection string is passed
 # as a BuildKit secret: available during this step only, never stored in the image or its history.
-RUN --mount=type=secret,id=database_url,env=DATABASE_URL npm run build
+# Changes on every deploy so pages are always rebuilt from the current database, even when the code
+# is unchanged (otherwise Docker would reuse the cached build output).
+ARG BUILD_ID=manual
+RUN --mount=type=secret,id=database_url,env=DATABASE_URL echo "build $BUILD_ID" && npm run build
 
 FROM node:22-alpine AS runner
 WORKDIR /app
