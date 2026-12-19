@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowDown, Mail } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { ContactForm } from "@/modules/contact";
@@ -7,9 +8,9 @@ import { Card, Container, Eyebrow, SectionHeading } from "@/shared/ui/primitives
 import { LinkedInIcon } from "@/shared/ui/brand-icons";
 
 export const metadata = pageMetadata({
-  title: "Hire a Freelance .NET Developer",
+  title: "Hire a Freelance ASP.NET Core Developer",
   description:
-    "Hire Asharib Kamal, a Senior .NET Engineer, for ASP.NET Core web apps and APIs, SaaS MVPs, legacy .NET modernisation and ERP/business systems.",
+    "Hire a senior freelance .NET developer from Pakistan for ASP.NET Core web apps and APIs, SaaS MVPs, legacy .NET modernisation and ERP systems.",
   path: "/hire-me",
 });
 
@@ -61,17 +62,38 @@ export default function HireMePage() {
       <Container className="py-16">
         <SectionHeading eyebrow="Services" title="What I can build for you" />
         <ServicesGrid />
+        <p className="mt-6 text-muted">
+          See real examples in my{" "}
+          <Link href="/portfolio" className="font-medium text-brand-2 hover:underline">
+            portfolio
+          </Link>
+          , such as the{" "}
+          <Link href="/portfolio/appraisalkaro" className="font-medium text-brand-2 hover:underline">
+            AppraisalKaro SaaS
+          </Link>{" "}
+          and{" "}
+          <Link href="/portfolio/fbr-enterprise-systems" className="font-medium text-brand-2 hover:underline">
+            FBR enterprise systems
+          </Link>
+          , or read how I structure projects in my{" "}
+          <Link href="/blog/clean-architecture-aspnet-core-practical-guide" className="font-medium text-brand-2 hover:underline">
+            Clean Architecture guide
+          </Link>
+          .
+        </p>
       </Container>
 
       <Container className="py-16">
         <SectionHeading eyebrow="Process" title="How we'll work together" />
         <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((s, i) => (
-            <Card key={s.title}>
-              <span className="text-gradient text-3xl font-extrabold">0{i + 1}</span>
-              <h3 className="mt-3 font-semibold">{s.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted">{s.text}</p>
-            </Card>
+            <li key={s.title}>
+              <Card className="h-full">
+                <span className="text-gradient text-3xl font-extrabold">0{i + 1}</span>
+                <h3 className="mt-3 font-semibold">{s.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{s.text}</p>
+              </Card>
+            </li>
           ))}
         </ol>
       </Container>

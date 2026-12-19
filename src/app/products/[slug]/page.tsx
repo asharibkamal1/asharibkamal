@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CheckCircle2, UserCheck } from "lucide-react";
@@ -7,7 +6,6 @@ import { BuyBox, getProduct, ProductCard, products } from "@/modules/products";
 import { AuthorBox } from "@/modules/blog";
 import { breadcrumbSchema, JsonLd, pageMetadata } from "@/modules/seo";
 import { Container, cn, SectionHeading } from "@/shared/ui/primitives";
-import { PageSkeleton } from "@/shared/ui/page-skeleton";
 
 export function generateStaticParams() {
   return products.map((p) => ({ slug: p.slug }));
@@ -20,7 +18,11 @@ export async function generateMetadata({ params }: PageProps<"/products/[slug]">
   return pageMetadata({ title: product.title, description: product.tagline, path: `/products/${slug}` });
 }
 
-async function ProductPageContent({ params }: { params: PageProps<"/products/[slug]">["params"] }) {
+// Pre-rendered at build for every known slug, so the content ships in the HTML (no loading skeleton).
+// Unknown slugs render the not-found page; Next.js marks it noindex.
+export const instant = false;
+
+export default async function ProductPage({ params }: PageProps<"/products/[slug]">) {
   const { slug } = await params;
   const product = getProduct(slug);
   if (!product) notFound();
@@ -138,11 +140,3 @@ async function ProductPageContent({ params }: { params: PageProps<"/products/[sl
   );
 }
 
-// Params are read inside Suspense so client navigations stay instant; all paths are prerendered at build.
-export default function ProductPage({ params }: PageProps<"/products/[slug]">) {
-  return (
-    <Suspense fallback={<PageSkeleton />}>
-      <ProductPageContent params={params} />
-    </Suspense>
-  );
-}

@@ -1,5 +1,3 @@
-import { Suspense } from "react";
-import { PageSkeleton } from "@/shared/ui/page-skeleton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -50,7 +48,11 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">) {
   };
 }
 
-async function PostPageContent({ params }: { params: PageProps<"/blog/[slug]">["params"] }) {
+// Pre-rendered at build for every known slug, so the content ships in the HTML (no loading skeleton).
+// Unknown slugs render the not-found page; Next.js marks it noindex.
+export const instant = false;
+
+export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
   const { slug } = await params;
   const post = getPost(slug);
   if (!post) notFound();
@@ -149,11 +151,3 @@ async function PostPageContent({ params }: { params: PageProps<"/blog/[slug]">["
   );
 }
 
-// Params are read inside Suspense so client navigations stay instant; all paths are prerendered at build.
-export default function PostPage({ params }: PageProps<"/blog/[slug]">) {
-  return (
-    <Suspense fallback={<PageSkeleton />}>
-      <PostPageContent params={params} />
-    </Suspense>
-  );
-}

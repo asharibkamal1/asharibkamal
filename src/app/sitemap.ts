@@ -4,33 +4,21 @@ import { categories, getAllPosts } from "@/modules/blog";
 import { projects } from "@/modules/portfolio";
 import { products } from "@/modules/products";
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  "use cache";
-  const now = new Date();
-  const entry = (path: string, priority: number, lastModified: Date | string = now) => ({
-    url: `${siteConfig.url}${path}`,
-    lastModified,
-    priority,
-  });
+// Google ignores <priority> and only trusts <lastmod> when it's accurate, so dates are given
+// only where we know them (articles). Empty categories are noindexed and left out.
+export default function sitemap(): MetadataRoute.Sitemap {
+  const url = (path: string) => `${siteConfig.url}${path}`;
+  const posts = getAllPosts().filter((p) => !p.draft);
+
+  const pages = ["", "/about", "/portfolio", "/hire-me", "/blog", "/products", "/newsletter", "/resources", "/contact", "/privacy", "/terms", "/refund-policy"];
 
   return [
-    entry("", 1),
-    entry("/blog", 0.9),
-    entry("/portfolio", 0.8),
-    entry("/hire-me", 0.8),
-    entry("/newsletter", 0.8),
-    entry("/products", 0.8),
-    entry("/resources", 0.6),
-    entry("/about", 0.7),
-    entry("/contact", 0.5),
-    entry("/privacy", 0.2),
-    entry("/terms", 0.2),
-    entry("/refund-policy", 0.2),
-    ...getAllPosts()
-      .filter((p) => !p.draft)
-      .map((p) => entry(`/blog/${p.slug}`, 0.7, p.updated ?? p.date)),
-    ...categories.map((c) => entry(`/blog/category/${c.slug}`, 0.5)),
-    ...projects.map((p) => entry(`/portfolio/${p.slug}`, 0.6)),
-    ...products.map((p) => entry(`/products/${p.slug}`, 0.7)),
+    ...pages.map((p) => ({ url: url(p) })),
+    ...posts.map((p) => ({ url: url(`/blog/${p.slug}`), lastModified: p.updated ?? p.date })),
+    ...categories
+      .filter((c) => posts.some((p) => p.category === c.slug))
+      .map((c) => ({ url: url(`/blog/category/${c.slug}`) })),
+    ...projects.map((p) => ({ url: url(`/portfolio/${p.slug}`) })),
+    ...products.map((p) => ({ url: url(`/products/${p.slug}`) })),
   ];
 }

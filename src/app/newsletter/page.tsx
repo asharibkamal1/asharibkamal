@@ -4,8 +4,8 @@ import { breadcrumbSchema, JsonLd, pageMetadata } from "@/modules/seo";
 import { Card, Container, Eyebrow, SectionHeading } from "@/shared/ui/primitives";
 
 export const metadata = pageMetadata({
-  title: `${newsletterConfig.name} — Free Weekly Newsletter`,
-  description: `A free weekly email on software engineering, AI and earning online. Join and get the ${newsletterConfig.leadMagnet.title}.`,
+  title: "Free Newsletter for Developers",
+  description: `A free weekly email for developers on .NET, AI and earning online. Join and get the ${newsletterConfig.leadMagnet.title} (PDF).`,
   path: "/newsletter",
 });
 

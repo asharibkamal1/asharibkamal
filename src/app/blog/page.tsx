@@ -6,9 +6,9 @@ import { Container, Eyebrow } from "@/shared/ui/primitives";
 import { CategoryNav } from "./category-nav";
 
 export const metadata = pageMetadata({
-  title: "Blog — Software Engineering, AI & Earning Online",
+  title: "Blog: .NET, AI & Earning Online",
   description:
-    "Practical guides on .NET and software engineering, AI tools and trends, business, and building online income as a developer — by Asharib Kamal.",
+    "Practical guides on ASP.NET Core, clean architecture, AI tools for developers and earning online as a developer, from a senior .NET engineer.",
   path: "/blog",
 });
 
@@ -39,9 +39,9 @@ export default function BlogPage() {
           <p className="py-20 text-center text-muted">The first articles are on the way.</p>
         ) : (
           <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {featured && <PostCard post={featured} featured />}
+            {featured && <PostCard post={featured} featured headingLevel="h2" />}
             {rest.map((post) => (
-              <PostCard key={post.slug} post={post} />
+              <PostCard key={post.slug} post={post} headingLevel="h2" />
             ))}
           </div>
         )}

@@ -1,12 +1,13 @@
+import Link from "next/link";
 import { ArrowUpRight, Info } from "lucide-react";
 import { hasAffiliateLinks, resourceGroups } from "@/modules/resources/data";
 import { breadcrumbSchema, JsonLd, pageMetadata } from "@/modules/seo";
 import { Badge, Container, Eyebrow, SectionHeading } from "@/shared/ui/primitives";
 
 export const metadata = pageMetadata({
-  title: "Tools I Use — Developer & Online Business Stack",
+  title: "Tools I Use — Developer & Business Stack",
   description:
-    "The tools Asharib Kamal uses for .NET development, building websites, newsletters and selling digital products — and why.",
+    "The tools I use for .NET development, running this website, sending a newsletter and selling digital products, with an honest note on each.",
   path: "/resources",
 });
 
@@ -20,7 +21,7 @@ export default function ResourcesPage() {
             The tools I <span className="text-gradient">actually use</span>
           </h1>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted">
-            My stack for building software, running this website and earning online — with a short note on why each one earned its place.
+            My stack for building software, running this website and earning online — with a short note on why each one earned its place. For how I use them, see the <Link href="/blog" className="font-medium text-brand-2 hover:underline">blog</Link> or my <Link href="/portfolio" className="font-medium text-brand-2 hover:underline">projects</Link>.
           </p>
           {hasAffiliateLinks && (
             <p className="mt-6 flex max-w-2xl items-start gap-2 rounded-xl border border-border bg-surface p-4 text-sm text-muted">

@@ -4,9 +4,9 @@ import { breadcrumbSchema, JsonLd, pageMetadata } from "@/modules/seo";
 import { Container, Eyebrow } from "@/shared/ui/primitives";
 
 export const metadata = pageMetadata({
-  title: "Products — Templates, E-books & Guides for Developers",
+  title: ".NET Templates & E-books for Developers",
   description:
-    "Practical templates, e-books and guides by Asharib Kamal for .NET developers and builders who want to ship faster and earn online.",
+    "Practical .NET templates, e-books and guides for developers who want to ship production-ready code faster and build an income online.",
   path: "/products",
 });
 

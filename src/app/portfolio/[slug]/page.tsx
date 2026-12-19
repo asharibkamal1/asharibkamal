@@ -1,5 +1,3 @@
-import { Suspense } from "react";
-import { PageSkeleton } from "@/shared/ui/page-skeleton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, CheckCircle2 } from "lucide-react";
@@ -18,7 +16,11 @@ export async function generateMetadata({ params }: PageProps<"/portfolio/[slug]"
   return pageMetadata({ title: project.title, description: project.tagline, path: `/portfolio/${slug}` });
 }
 
-async function ProjectPageContent({ params }: { params: PageProps<"/portfolio/[slug]">["params"] }) {
+// Pre-rendered at build for every known slug, so the content ships in the HTML (no loading skeleton).
+// Unknown slugs render the not-found page; Next.js marks it noindex.
+export const instant = false;
+
+export default async function ProjectPage({ params }: PageProps<"/portfolio/[slug]">) {
   const { slug } = await params;
   const project = getProject(slug);
   if (!project) notFound();
@@ -127,11 +129,3 @@ async function ProjectPageContent({ params }: { params: PageProps<"/portfolio/[s
   );
 }
 
-// Params are read inside Suspense so client navigations stay instant; all paths are prerendered at build.
-export default function ProjectPage({ params }: PageProps<"/portfolio/[slug]">) {
-  return (
-    <Suspense fallback={<PageSkeleton />}>
-      <ProjectPageContent params={params} />
-    </Suspense>
-  );
-}

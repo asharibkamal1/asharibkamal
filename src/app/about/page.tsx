@@ -3,15 +3,16 @@ import Link from "next/link";
 import { ArrowRight, Gift, Hammer, Lightbulb, ShieldCheck } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { ExperienceTimeline, StatsRow } from "@/modules/portfolio";
-import { breadcrumbSchema, JsonLd, pageMetadata } from "@/modules/seo";
+import { breadcrumbSchema, JsonLd, pageMetadata, personSchema } from "@/modules/seo";
 import { ButtonLink, Card, Container, Eyebrow, SectionHeading } from "@/shared/ui/primitives";
 import { GitHubIcon, LinkedInIcon } from "@/shared/ui/brand-icons";
 
 export const metadata = pageMetadata({
-  title: "About Asharib Kamal",
+  title: "About Asharib Kamal — Senior .NET Developer",
   description:
-    "From intern to Senior .NET Engineer on national-scale FBR systems — and now building my own products and sharing what I learn about software, AI and earning online.",
+    "From intern to senior .NET engineer on national-scale FBR systems: my story, experience, and why I write about software, AI and earning online.",
   path: "/about",
+  absoluteTitle: true,
 });
 
 const principles = [
@@ -137,6 +138,14 @@ export default function AboutPage() {
         </div>
       </Container>
 
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "ProfilePage",
+          url: `${siteConfig.url}/about`,
+          mainEntity: personSchema(),
+        }}
+      />
       <JsonLd data={breadcrumbSchema([{ name: "Home", path: "/" }, { name: "About", path: "/about" }])} />
     </>
   );

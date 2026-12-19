@@ -11,9 +11,9 @@ import { breadcrumbSchema, JsonLd, pageMetadata } from "@/modules/seo";
 import { Container, SectionHeading } from "@/shared/ui/primitives";
 
 export const metadata = pageMetadata({
-  title: "Portfolio — Senior .NET Engineer",
+  title: "Portfolio — .NET Projects & Case Studies",
   description:
-    "Portfolio of Asharib Kamal: SaaS products like AppraisalKaro, plus enterprise .NET work on FBR systems, insurance and ERP platforms. Skills, experience and case studies.",
+    "Portfolio of Asharib Kamal: SaaS products like AppraisalKaro and enterprise .NET case studies from FBR tax systems, insurance and ERP platforms.",
   path: "/portfolio",
 });
 

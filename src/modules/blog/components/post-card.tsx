@@ -15,7 +15,17 @@ export function PostMeta({ post, className }: { post: Post; className?: string }
   );
 }
 
-export function PostCard({ post, featured = false }: { post: Post; featured?: boolean }) {
+export function PostCard({
+  post,
+  featured = false,
+  headingLevel = "h3",
+}: {
+  post: Post;
+  featured?: boolean;
+  /** h2 on listing pages (directly under the page H1), h3 inside a titled section. */
+  headingLevel?: "h2" | "h3";
+}) {
+  const Heading = headingLevel;
   const category = getCategory(post.category);
   return (
     <Link
@@ -26,9 +36,9 @@ export function PostCard({ post, featured = false }: { post: Post; featured?: bo
       )}
     >
       <p className="text-xs font-semibold uppercase tracking-wider text-brand-2">{category?.name}</p>
-      <h3 className={cn("mt-3 font-bold tracking-tight text-balance", featured ? "text-2xl sm:text-3xl" : "text-xl")}>
+      <Heading className={cn("mt-3 font-bold tracking-tight text-balance", featured ? "text-2xl sm:text-3xl" : "text-xl")}>
         {post.title}
-      </h3>
+      </Heading>
       <p className="mt-3 flex-1 leading-relaxed text-muted">{post.description}</p>
       <div className="mt-5 flex items-center justify-between gap-3">
         <PostMeta post={post} />

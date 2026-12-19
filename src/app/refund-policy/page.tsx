@@ -4,7 +4,8 @@ import { LegalPage } from "@/shared/layout/legal-page";
 
 export const metadata = pageMetadata({
   title: "Refund Policy",
-  description: `14-day money-back guarantee on digital products from ${siteConfig.name}.`,
+  description:
+    "Refund policy for digital products from Asharib Kamal: a 14-day money-back guarantee on e-books, templates and courses, and how to request one.",
   path: "/refund-policy",
 });
 

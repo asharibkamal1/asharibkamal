@@ -1,5 +1,3 @@
-import { Suspense } from "react";
-import { PageSkeleton } from "@/shared/ui/page-skeleton";
 import { notFound } from "next/navigation";
 import { categories, getCategory, getPostsByCategory, PostCard } from "@/modules/blog";
 import { breadcrumbSchema, JsonLd, pageMetadata } from "@/modules/seo";
@@ -14,10 +12,21 @@ export async function generateMetadata({ params }: PageProps<"/blog/category/[ca
   const { category: slug } = await params;
   const category = getCategory(slug);
   if (!category) return {};
-  return pageMetadata({ title: `${category.name} Articles`, description: category.description, path: `/blog/category/${slug}` });
+  // Empty categories are thin pages: keep them out of Google until they have articles.
+  const isEmpty = getPostsByCategory(slug).filter((p) => !p.draft).length === 0;
+  return pageMetadata({
+    title: `${category.name} Articles`,
+    description: category.description,
+    path: `/blog/category/${slug}`,
+    noIndex: isEmpty,
+  });
 }
 
-async function CategoryPageContent({ params }: { params: PageProps<"/blog/category/[category]">["params"] }) {
+// Pre-rendered at build for every known slug, so the content ships in the HTML (no loading skeleton).
+// Unknown slugs render the not-found page; Next.js marks it noindex.
+export const instant = false;
+
+export default async function CategoryPage({ params }: PageProps<"/blog/category/[category]">) {
   const { category: slug } = await params;
   const category = getCategory(slug);
   if (!category) notFound();
@@ -39,7 +48,7 @@ async function CategoryPageContent({ params }: { params: PageProps<"/blog/catego
         ) : (
           <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {posts.map((post) => (
-              <PostCard key={post.slug} post={post} />
+              <PostCard key={post.slug} post={post} headingLevel="h2" />
             ))}
           </div>
         )}
@@ -55,11 +64,3 @@ async function CategoryPageContent({ params }: { params: PageProps<"/blog/catego
   );
 }
 
-// Params are read inside Suspense so client navigations stay instant; all paths are prerendered at build.
-export default function CategoryPage({ params }: PageProps<"/blog/category/[category]">) {
-  return (
-    <Suspense fallback={<PageSkeleton />}>
-      <CategoryPageContent params={params} />
-    </Suspense>
-  );
-}

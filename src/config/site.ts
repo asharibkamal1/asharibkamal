@@ -18,10 +18,10 @@ export const siteConfig = {
   name: "Asharib Kamal",
   domain: new URL(siteUrl).host,
   url: siteUrl,
-  title: "Asharib Kamal — Senior .NET Engineer, Builder & Writer",
+  title: "Asharib Kamal — Senior .NET Developer & SaaS Builder",
   tagline: "Software engineering, AI and online business — practical guides to build skills and earn online.",
   description:
-    "Senior .NET engineer from Islamabad sharing practical guides on software engineering, AI and earning online — plus freelance .NET and SaaS development.",
+    "Senior .NET developer in Islamabad, Pakistan, sharing practical guides on ASP.NET Core, AI and earning online, plus freelance .NET and SaaS development.",
   role: "Senior Software Engineer (.NET Core)",
   location: "Islamabad, Pakistan",
   email: "asharibkamal1@gmail.com",
