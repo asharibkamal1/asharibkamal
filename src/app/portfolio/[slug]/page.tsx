@@ -1,17 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, CheckCircle2 } from "lucide-react";
-import { getProject, ProjectCard, projects } from "@/modules/portfolio";
+import { getProject, getProjects, ProjectCard } from "@/modules/portfolio";
 import { breadcrumbSchema, JsonLd, pageMetadata } from "@/modules/seo";
 import { Badge, ButtonLink, Card, Container, cn } from "@/shared/ui/primitives";
 
-export function generateStaticParams() {
-  return projects.map((p) => ({ slug: p.slug }));
+export async function generateStaticParams() {
+  return (await getProjects()).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/portfolio/[slug]">) {
   const { slug } = await params;
-  const project = getProject(slug);
+  const project = await getProject(slug);
   if (!project) return {};
   return pageMetadata({ title: project.title, description: project.tagline, path: `/portfolio/${slug}` });
 }
@@ -22,10 +22,10 @@ export const instant = false;
 
 export default async function ProjectPage({ params }: PageProps<"/portfolio/[slug]">) {
   const { slug } = await params;
-  const project = getProject(slug);
+  const project = await getProject(slug);
   if (!project) notFound();
 
-  const others = projects.filter((p) => p.slug !== slug).slice(0, 3);
+  const others = (await getProjects()).filter((p) => p.slug !== slug).slice(0, 3);
 
   return (
     <>

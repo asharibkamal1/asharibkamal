@@ -3,6 +3,7 @@
 import { field, type FormState, isProduction, isValidEmail, looksLikeBot } from "@/shared/lib/forms";
 import { clientIp, isRateLimited } from "@/shared/lib/rate-limit";
 import { budgets, projectTypes } from "./options";
+import { markContactEmailSent, saveContactMessage } from "@/modules/inbox/repo";
 import { isResendConfigured, sendEmail } from "./resend";
 
 export async function sendContactMessage(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -41,9 +42,13 @@ export async function sendContactMessage(_prev: FormState, formData: FormData): 
     message,
   ].join("\n");
 
+  // Save first: the message survives even if email delivery fails (it shows in /admin/inbox).
+  const savedId = await saveContactMessage({ name, email, projectType, budget, message });
+
   if (!isResendConfigured()) {
     if (isProduction) {
       console.error("[contact] RESEND_API_KEY / CONTACT_TO_EMAIL are not set");
+      if (savedId) return ok;
       return { status: "error", message: "The form is temporarily unavailable. Please email me directly instead.", values };
     }
     console.info(`[contact] (dev, Resend not configured) would send:\n${text}`);
@@ -52,9 +57,11 @@ export async function sendContactMessage(_prev: FormState, formData: FormData): 
 
   try {
     await sendEmail({ subject: `New enquiry: ${projectType} — ${name}`, text, replyTo: email });
+    if (savedId) await markContactEmailSent(savedId);
     return ok;
   } catch (error) {
     console.error("[contact] send failed", error);
+    if (savedId) return ok;
     return { status: "error", message: "Sorry, sending failed. Please try again or email me directly.", values };
   }
 }

@@ -1,19 +1,52 @@
 # Runs on the VPS in /opt/asharibkamal, next to the sahiustaad stack.
-# The shared Caddy (sahiustaad-prod-caddy-1) proxies asharibkamal.com to this container over the
-# "sahiustaad-prod_edge" network, so the site needs no ports of its own.
+# - web: the Next.js site. The shared Caddy (sahiustaad-prod-caddy-1) proxies asharibkamal.com to it
+#   over the "sahiustaad-prod_edge" network, so the site publishes no ports of its own.
+# - db: PostgreSQL, reachable only by `web` (private "internal" network) and from the host itself on
+#   127.0.0.1:5433 (used for builds and backups). Never exposed to the internet.
+# Secrets (POSTGRES_PASSWORD, DATABASE_URL, API keys) live only in /opt/asharibkamal/.env.
 
 services:
+  db:
+    image: postgres:17-alpine
+    container_name: asharibkamal-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: asharibkamal
+      POSTGRES_USER: asharibkamal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5433:5432"
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U asharibkamal -d asharibkamal"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    mem_limit: 512m
+
   web:
     image: asharibkamal-web:latest
     container_name: asharibkamal-web
     restart: unless-stopped
-    # Secrets (KIT_API_KEY, RESEND_API_KEY, ...) live only on the server in this file.
     env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
     networks:
       - edge
+      - internal
     mem_limit: 768m
+
+volumes:
+  pgdata:
+    name: asharibkamal_pgdata
 
 networks:
   edge:
     name: sahiustaad-prod_edge
     external: true
+  internal:
+    name: asharibkamal_internal

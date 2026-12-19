@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getAllPosts, PostCard } from "@/modules/blog";
 import { NewsletterCta } from "@/modules/newsletter";
 import { HelpCards, SignatureSection } from "@/modules/home/sections";
-import { projects, ProfileHero, ProjectCard, StatsRow, TestimonialsSection } from "@/modules/portfolio";
+import { getProjects, ProfileHero, ProjectCard, StatsRow, TestimonialsSection } from "@/modules/portfolio";
 import { ButtonLink, Container, SectionHeading } from "@/shared/ui/primitives";
 
 // "Start here": one learning path per audience, each pointing at the content that serves it.
@@ -41,9 +41,9 @@ const paths = [
   },
 ];
 
-export default function HomePage() {
-  const featured = projects.slice(0, 3);
-  const latestPosts = getAllPosts().slice(0, 3);
+export default async function HomePage() {
+  const featured = (await getProjects()).slice(0, 3);
+  const latestPosts = (await getAllPosts()).slice(0, 3);
   return (
     <>
       <ProfileHero

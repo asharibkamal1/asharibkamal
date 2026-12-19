@@ -2,16 +2,20 @@ import Link from "next/link";
 import { FreePageShell } from "@/modules/free/components";
 import { pageMetadata } from "@/modules/seo";
 import { InterviewQuiz } from "@/modules/tools/interview-quiz";
-import { quizQuestions } from "@/modules/tools/quiz-data";
+import { getQuizQuestions } from "@/modules/tools/quiz-data";
 
-export const metadata = pageMetadata({
+export async function generateMetadata() {
+  const quizQuestions = await getQuizQuestions();
+  return pageMetadata({
   title: ".NET Interview Questions Quiz (C#, ASP.NET Core, EF Core)",
   absoluteTitle: true,
   description: `Practise ${quizQuestions.length} real .NET interview questions on C#, async, dependency injection, ASP.NET Core, EF Core and architecture, with an explanation for each answer.`,
   path: "/tools/dotnet-interview-quiz",
-});
+  });
+}
 
-export default function QuizPage() {
+export default async function QuizPage() {
+  const quizQuestions = await getQuizQuestions();
   const topics = [...new Set(quizQuestions.map((q) => q.topic))];
   return (
     <FreePageShell

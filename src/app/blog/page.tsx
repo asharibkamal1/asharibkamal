@@ -12,8 +12,8 @@ export const metadata = pageMetadata({
   path: "/blog",
 });
 
-export default function BlogPage() {
-  const posts = getAllPosts();
+export default async function BlogPage() {
+  const posts = await getAllPosts();
   const [featured, ...rest] = [...posts].sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
 
   return (

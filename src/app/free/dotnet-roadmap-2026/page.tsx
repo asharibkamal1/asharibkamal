@@ -1,17 +1,22 @@
 import Link from "next/link";
-import { roadmap, roadmapItemCount } from "@/modules/free/roadmap";
+import { countRoadmapItems, getRoadmap } from "@/modules/free/roadmap";
 import { RoadmapChecklist } from "@/modules/free/roadmap-checklist";
 import { FreePageShell } from "@/modules/free/components";
 import { pageMetadata } from "@/modules/seo";
 
-export const metadata = pageMetadata({
+export async function generateMetadata() {
+  const roadmapItemCount = countRoadmapItems(await getRoadmap());
+  return pageMetadata({
   title: "ASP.NET Core Developer Roadmap 2026 (Interactive)",
   absoluteTitle: true,
   description: `An interactive ASP.NET Core developer roadmap for 2026: ${roadmapItemCount} topics from C# basics to Docker and AI, with official docs for each step and progress tracking.`,
   path: "/free/dotnet-roadmap-2026",
-});
+  });
+}
 
-export default function RoadmapPage() {
+export default async function RoadmapPage() {
+  const roadmap = await getRoadmap();
+  const roadmapItemCount = countRoadmapItems(roadmap);
   return (
     <FreePageShell
       eyebrow="Free roadmap · 2026"

@@ -1,4 +1,4 @@
-import { products, ProductCard } from "@/modules/products";
+import { getProducts, ProductCard } from "@/modules/products";
 import { NewsletterCta } from "@/modules/newsletter";
 import { breadcrumbSchema, JsonLd, pageMetadata } from "@/modules/seo";
 import { Container, Eyebrow } from "@/shared/ui/primitives";
@@ -10,7 +10,8 @@ export const metadata = pageMetadata({
   path: "/products",
 });
 
-export default function ProductsPage() {
+export default async function ProductsPage() {
+  const products = await getProducts();
   return (
     <>
       <section className="hero-glow">

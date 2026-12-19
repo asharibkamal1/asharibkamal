@@ -1,0 +1,1003 @@
+{
+  "posts": [
+    {
+      "slug": "ai-tools-for-developers",
+      "title": "The AI Tools I Actually Use as a Software Engineer",
+      "description": "An honest list of AI tools for coding, writing, research and productivity — what each is good at, where it fails, and how to use AI without lowering code quality.",
+      "content": "{/* OUTLINE — list only tools you have used yourself. Personal experience is what Google (and readers) reward. */}\n\nAI tools are changing how software gets built. But the list of tools is endless, and most \"top 50 AI tools\" posts are written by people who never used them. Here are the ones I actually use.\n\n## AI for writing code\n\n- AI coding assistants in the IDE: what they're great at (boilerplate, tests, refactors)\n- Where they fail: architecture decisions, business rules, security\n- My rule: never merge code you don't understand\n\n## AI for learning and debugging\n\n- Explaining unfamiliar code and error messages\n- Generating examples for new libraries\n\n## AI for writing and content\n\n- Outlining blog posts and documentation\n- Why I still write the final draft myself\n\n## AI for business and productivity\n\n- Emails, proposals, meeting notes\n- Research and summarising\n\n## How to use AI without lowering quality\n\n1. Give context: paste the relevant code and constraints\n2. Ask for reasoning, not just answers\n3. Review everything; write tests\n4. Keep secrets and company code out of public tools\n\n<Callout type=\"warning\" title=\"Company code\">\nFollow your employer's policy on AI tools. Never paste confidential code or data into tools that aren't approved.\n</Callout>\n\n## My current stack\n\n| Task | Tool | Why |\n| --- | --- | --- |\n| Coding | _your tool_ | _reason_ |\n| Writing | _your tool_ | _reason_ |\n| Research | _your tool_ | _reason_ |\n",
+      "category": "ai",
+      "tags": [
+        "ai",
+        "ai-tools",
+        "productivity",
+        "developer-tools"
+      ],
+      "featured": false,
+      "draft": true,
+      "publishedOn": "2026-10-12",
+      "updatedOn": null
+    },
+    {
+      "slug": "background-services-dotnet-complete-guide",
+      "title": "Background Services in .NET: The Complete Guide",
+      "description": "Run scheduled jobs and queues in ASP.NET Core with BackgroundService: scoped services, graceful shutdown, error handling and production tips.",
+      "content": "Almost every real system needs work that happens outside a web request: sending emails, syncing with external APIs, cleaning old data, generating reports. In .NET, the built-in answer is `BackgroundService`.\n\n## What is a BackgroundService?\n\n`BackgroundService` is a base class for long-running work hosted inside your app. It starts with the application and stops when the application shuts down.\n\n```csharp title=\"Workers/HeartbeatWorker.cs\"\npublic sealed class HeartbeatWorker(ILogger<HeartbeatWorker> logger) : BackgroundService\n{\n    protected override async Task ExecuteAsync(CancellationToken stoppingToken)\n    {\n        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));\n        while (await timer.WaitForNextTickAsync(stoppingToken))\n        {\n            logger.LogInformation(\"Heartbeat at {Time}\", DateTimeOffset.UtcNow);\n        }\n    }\n}\n```\n\nRegister it in `Program.cs`:\n\n```csharp\nbuilder.Services.AddHostedService<HeartbeatWorker>();\n```\n\n## Using scoped services (like DbContext)\n\nA background service is a **singleton**. You can't inject a scoped `DbContext` directly — create a scope for each unit of work instead.\n\n```csharp title=\"Workers/CleanupWorker.cs\" {9-10}\npublic sealed class CleanupWorker(IServiceScopeFactory scopeFactory, ILogger<CleanupWorker> logger)\n    : BackgroundService\n{\n    protected override async Task ExecuteAsync(CancellationToken stoppingToken)\n    {\n        using var timer = new PeriodicTimer(TimeSpan.FromHours(1));\n        while (await timer.WaitForNextTickAsync(stoppingToken))\n        {\n            await using var scope = scopeFactory.CreateAsyncScope();\n            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();\n\n            var cutoff = DateTime.UtcNow.AddDays(-30);\n            var deleted = await db.AuditLogs\n                .Where(l => l.CreatedAt < cutoff)\n                .ExecuteDeleteAsync(stoppingToken);\n\n            logger.LogInformation(\"Deleted {Count} old audit logs\", deleted);\n        }\n    }\n}\n```\n\n## Handling errors without killing the worker\n\nAn unhandled exception stops your background service — and by default, since .NET 6, it **stops the whole host**. Catch errors inside the loop:\n\n```csharp\nwhile (await timer.WaitForNextTickAsync(stoppingToken))\n{\n    try\n    {\n        await DoWorkAsync(stoppingToken);\n    }\n    catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)\n    {\n        break; // normal shutdown\n    }\n    catch (Exception ex)\n    {\n        logger.LogError(ex, \"Background job failed; will retry on next tick\");\n    }\n}\n```\n\n<Callout type=\"info\">\nYou can change the host behaviour with `HostOptions.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.Ignore`, but handling errors explicitly is clearer.\n</Callout>\n\n## A simple in-memory queue with Channels\n\nFor \"fire and forget\" work triggered by a request (like sending a welcome email), use `System.Threading.Channels`:\n\n```csharp title=\"Queue/EmailQueue.cs\"\npublic sealed class EmailQueue\n{\n    private readonly Channel<EmailMessage> _channel = Channel.CreateBounded<EmailMessage>(100);\n\n    public ValueTask EnqueueAsync(EmailMessage msg, CancellationToken ct) => _channel.Writer.WriteAsync(msg, ct);\n    public IAsyncEnumerable<EmailMessage> ReadAllAsync(CancellationToken ct) => _channel.Reader.ReadAllAsync(ct);\n}\n\npublic sealed class EmailWorker(EmailQueue queue, IServiceScopeFactory scopes) : BackgroundService\n{\n    protected override async Task ExecuteAsync(CancellationToken stoppingToken)\n    {\n        await foreach (var msg in queue.ReadAllAsync(stoppingToken))\n        {\n            await using var scope = scopes.CreateAsyncScope();\n            var sender = scope.ServiceProvider.GetRequiredService<IEmailSender>();\n            await sender.SendAsync(msg, stoppingToken);\n        }\n    }\n}\n```\n\n<Callout type=\"warning\" title=\"In-memory means lost on restart\">\nIf the app restarts, queued items are gone. For work that must not be lost, use a durable queue (a database outbox table, Azure Service Bus, RabbitMQ) or a library like Hangfire or Quartz.NET.\n</Callout>\n\n## When to use a library instead\n\n| Need | Use |\n| --- | --- |\n| Simple interval jobs | `BackgroundService` + `PeriodicTimer` |\n| Cron schedules, retries, dashboard | Hangfire or Quartz.NET |\n| Durable messaging between services | Azure Service Bus, RabbitMQ, MassTransit |\n\n## Production checklist\n\n- Always respect the `CancellationToken` for graceful shutdown.\n- Create a scope per unit of work for scoped services.\n- Catch and log exceptions inside the loop.\n- Make jobs **idempotent** — safe to run twice.\n- If you run multiple instances, make sure a job doesn't run on every instance at once (use a distributed lock or a scheduler library).\n",
+      "category": "software-engineering",
+      "tags": [
+        "dotnet",
+        "background-services",
+        "aspnet-core",
+        "csharp"
+      ],
+      "featured": false,
+      "draft": false,
+      "publishedOn": "2026-10-23",
+      "updatedOn": null
+    },
+    {
+      "slug": "clean-architecture-aspnet-core-practical-guide",
+      "title": "Clean Architecture in ASP.NET Core: A Practical Guide (2026)",
+      "description": "How to structure an ASP.NET Core project with Clean Architecture: the four layers, what goes where, dependency rules and common production mistakes.",
+      "content": "Most .NET projects don't fail because of bad algorithms. They fail because, two years in, nobody can change anything without breaking something else. Clean Architecture is one of the most practical ways I know to prevent that.\n\nIn this guide I'll show you how I structure ASP.NET Core projects, what belongs in each layer, and the mistakes I see most often in enterprise codebases.\n\n## What Clean Architecture actually is\n\nClean Architecture is one rule: **dependencies point inward**. Your business rules sit in the middle and know nothing about databases, frameworks or the web. Everything else depends on them — never the other way around.\n\n<Callout type=\"tip\" title=\"The one-sentence version\">\nIf you can swap SQL Server for PostgreSQL without touching your business logic, you're doing it right.\n</Callout>\n\n## The four layers\n\n| Layer | Contains | Depends on |\n| --- | --- | --- |\n| **Domain** | Entities, value objects, domain rules | Nothing |\n| **Application** | Use cases, interfaces, DTOs, validation | Domain |\n| **Infrastructure** | EF Core, email, file storage, external APIs | Application |\n| **API / Presentation** | Controllers or minimal APIs, DI setup | Application, Infrastructure |\n\n### Solution structure\n\n```text\nsrc/\n├── MyApp.Domain/\n├── MyApp.Application/\n├── MyApp.Infrastructure/\n└── MyApp.Api/\ntests/\n├── MyApp.Domain.Tests/\n└── MyApp.Application.Tests/\n```\n\n## The Domain layer\n\nEntities protect their own rules. Notice there are no public setters — the only way to change an invoice is through a method that enforces the rules.\n\n```csharp title=\"MyApp.Domain/Invoices/Invoice.cs\" {12-15}\npublic sealed class Invoice\n{\n    private readonly List<InvoiceLine> _lines = [];\n\n    public Guid Id { get; private set; } = Guid.NewGuid();\n    public string CustomerName { get; private set; }\n    public InvoiceStatus Status { get; private set; } = InvoiceStatus.Draft;\n    public IReadOnlyList<InvoiceLine> Lines => _lines;\n\n    public void AddLine(string product, int quantity, decimal unitPrice)\n    {\n        if (Status != InvoiceStatus.Draft)\n            throw new DomainException(\"Only draft invoices can be changed.\");\n        if (quantity <= 0)\n            throw new DomainException(\"Quantity must be positive.\");\n\n        _lines.Add(new InvoiceLine(product, quantity, unitPrice));\n    }\n\n    public decimal Total => _lines.Sum(l => l.Quantity * l.UnitPrice);\n}\n```\n\n## The Application layer\n\nThis is where use cases live. The Application layer defines **interfaces** for what it needs — it never references EF Core directly.\n\n```csharp title=\"MyApp.Application/Abstractions/IInvoiceRepository.cs\"\npublic interface IInvoiceRepository\n{\n    Task<Invoice?> GetByIdAsync(Guid id, CancellationToken ct);\n    void Add(Invoice invoice);\n}\n```\n\n```csharp title=\"MyApp.Application/Invoices/AddInvoiceLine.cs\"\npublic sealed record AddInvoiceLineCommand(Guid InvoiceId, string Product, int Quantity, decimal UnitPrice);\n\npublic sealed class AddInvoiceLineHandler(IInvoiceRepository invoices, IUnitOfWork unitOfWork)\n{\n    public async Task<Result> Handle(AddInvoiceLineCommand cmd, CancellationToken ct)\n    {\n        var invoice = await invoices.GetByIdAsync(cmd.InvoiceId, ct);\n        if (invoice is null)\n            return Result.NotFound(\"Invoice not found.\");\n\n        invoice.AddLine(cmd.Product, cmd.Quantity, cmd.UnitPrice);\n        await unitOfWork.SaveChangesAsync(ct);\n        return Result.Success();\n    }\n}\n```\n\n`Result` here is a small result type (your own, or a library such as ErrorOr or FluentResults) that lets handlers report outcomes like \"not found\" without throwing exceptions. The API layer turns it into an HTTP response.\n\n## The Infrastructure layer\n\nInfrastructure implements the interfaces. This is the only place EF Core appears.\n\n```csharp title=\"MyApp.Infrastructure/Persistence/InvoiceRepository.cs\"\ninternal sealed class InvoiceRepository(AppDbContext db) : IInvoiceRepository\n{\n    public Task<Invoice?> GetByIdAsync(Guid id, CancellationToken ct) =>\n        db.Invoices.Include(i => i.Lines).FirstOrDefaultAsync(i => i.Id == id, ct);\n\n    public void Add(Invoice invoice) => db.Invoices.Add(invoice);\n}\n```\n\n## The API layer\n\nControllers (or minimal API endpoints) stay thin: map the request, call the use case, map the result.\n\n```csharp title=\"MyApp.Api/Endpoints/InvoiceEndpoints.cs\"\napp.MapPost(\"/invoices/{id:guid}/lines\", async (\n    Guid id, AddLineRequest req, AddInvoiceLineHandler handler, CancellationToken ct) =>\n{\n    var result = await handler.Handle(new(id, req.Product, req.Quantity, req.UnitPrice), ct);\n    return result.ToHttpResult();\n});\n```\n\n## Common mistakes I see in production\n\n1. **Leaking EF Core into the Application layer** — returning `IQueryable` from repositories ties your use cases to the ORM.\n2. **Anemic entities** — public setters everywhere, with all rules in services. The domain becomes a bag of data.\n3. **Too many layers for a small app** — a 5-endpoint internal tool doesn't need four projects. Start simpler and grow.\n4. **One giant \"Services\" folder** — organise by feature (`Invoices/`, `Customers/`), not by technical type.\n\n<Callout type=\"warning\" title=\"Don't over-engineer\">\nClean Architecture pays off on long-lived systems with real business rules. For a weekend prototype, a single project is fine.\n</Callout>\n\n## Summary\n\n- Dependencies point inward — Domain depends on nothing.\n- Entities protect their own rules.\n- Application defines interfaces; Infrastructure implements them.\n- Keep the API layer thin.\n- Organise by feature, and don't add layers you don't need.\n",
+      "category": "software-engineering",
+      "tags": [
+        "dotnet",
+        "aspnet-core",
+        "clean-architecture",
+        "csharp"
+      ],
+      "featured": true,
+      "draft": false,
+      "publishedOn": "2026-10-23",
+      "updatedOn": null
+    },
+    {
+      "slug": "earn-in-dollars-from-pakistan-as-a-developer",
+      "title": "How to Earn in Dollars from Pakistan as a Software Developer",
+      "description": "A practical roadmap for Pakistani developers: freelancing, remote jobs and digital products — plus how to get paid internationally and what to focus on first.",
+      "content": "{/* OUTLINE — fill in with your experience and current, verified details (platform fees and payment options change often). */}\n\nEarning in dollars changes the economics of a developer career in Pakistan. There are three main paths — and you don't have to pick just one.\n\n## Path 1: Freelancing\n\n- Platforms vs direct clients (LinkedIn, referrals)\n- How to choose a niche — e.g. \".NET modernisation\" beats \"web developer\"\n- Writing a profile and proposals that win\n- Pricing: hourly vs fixed, and how to raise rates\n\n## Path 2: Remote full-time jobs\n\n- Where to find remote roles\n- What international employers look for (communication, async work, portfolio)\n- Contractor vs employee setups\n\n## Path 3: Digital products and content\n\n- E-books, templates, courses, newsletters\n- Why an email list is the real asset\n- Slow to start, but compounds over time\n\n## Getting paid internationally\n\n- Options available to Pakistani freelancers (verify current details before publishing)\n- Keeping records for tax purposes\n\n<Callout type=\"warning\">\nPayment and tax rules change. Check the latest official guidance before publishing this section, and link to sources.\n</Callout>\n\n## A 90-day plan\n\n| Weeks | Focus |\n| --- | --- |\n| 1–2 | Pick a niche, build a portfolio page |\n| 3–6 | Send proposals / apply daily, start writing publicly |\n| 7–12 | Deliver, collect testimonials, raise prices |\n\n## Final advice\n\n- Skills + visibility + consistency\n- Start before you feel ready\n",
+      "category": "earn-online",
+      "tags": [
+        "freelancing",
+        "remote-work",
+        "pakistan",
+        "passive-income"
+      ],
+      "featured": false,
+      "draft": true,
+      "publishedOn": "2026-10-14",
+      "updatedOn": null
+    },
+    {
+      "slug": "how-i-built-a-saas-while-working-full-time",
+      "title": "How I'm Building a SaaS While Working a Full-Time Engineering Job",
+      "description": "The story behind AppraisalKaro — finding the problem, scoping the MVP, building in limited hours, and getting the first users. An honest guide for developers who want their own product.",
+      "content": "{/* OUTLINE — Asharib, write each section in your own words. Your real story is what makes this post rank and convert. */}\n\nMost developers I know have a side-project folder full of half-finished ideas. This is how I'm trying to break that pattern with [AppraisalKaro](/portfolio/appraisalkaro).\n\n## Finding a problem worth solving\n\n- Where the idea came from: watching HR teams run appraisals on Excel and email\n- Why \"boring\" B2B problems are great for side projects\n- How I validated it before writing code (conversations? waitlist?)\n\n## Scoping the MVP\n\n- The features I deliberately left out\n- One job, done well: take appraisals off Excel\n- The six-step flow: form → cycle → self review → manager review → reminders → reports\n\n## Building with limited time\n\n- My weekly schedule alongside a full-time job\n- Tech stack choices and why (fast to build, cheap to run)\n- What I'd do differently\n\n<Callout type=\"tip\">\nAdd one concrete number here — hours per week, weeks to MVP, or cost to run. Specifics build trust.\n</Callout>\n\n## Launching and getting first users\n\n- Landing page + waitlist\n- Where I'm sharing it (LinkedIn, communities, direct outreach)\n- Early feedback and what changed\n\n## Lessons for developers starting a product\n\n1. Pick a problem you've seen up close\n2. Ship a landing page before the product\n3. Talk to users every week\n4. Charge early\n\n## What's next\n\n- Roadmap and how readers can follow along (newsletter link once M5 is live)\n",
+      "category": "business",
+      "tags": [
+        "saas",
+        "side-project",
+        "indie-hacking",
+        "appraisalkaro"
+      ],
+      "featured": false,
+      "draft": true,
+      "publishedOn": "2026-10-16",
+      "updatedOn": null
+    }
+  ],
+  "projects": [
+    {
+      "slug": "appraisalkaro",
+      "title": "AppraisalKaro",
+      "kind": "product",
+      "status": "Launching soon",
+      "tagline": "Online employee appraisal & performance review software — appraisals without Excel.",
+      "description": "A focused SaaS that moves the yearly appraisal off spreadsheets: build a form once, launch a review cycle, and let automatic reminders, live tracking and one-click PDF/Excel reports do the rest. Built for companies of 10–500 employees.",
+      "role": "Founder & Developer",
+      "tags": [
+        "SaaS",
+        "HR Tech",
+        "Product"
+      ],
+      "link": "https://appraisalkaro.com/",
+      "accent": "from-blue-500 to-violet-500",
+      "highlights": [
+        "Template builder for ratings, goals and comments — reusable every cycle",
+        "Self-review + manager review side by side",
+        "Automatic reminders and a live progress dashboard",
+        "One-click branded PDF appraisals and full Excel export"
+      ],
+      "problem": "Small and mid-size companies still run appraisals over email and Excel — HR spends weeks chasing forms, fixing broken formulas and merging files.",
+      "sortOrder": 0
+    },
+    {
+      "slug": "fuel-relief-sms-helper",
+      "title": "9771 Fuel Relief SMS Helper",
+      "kind": "product",
+      "status": "Live",
+      "tagline": "A bilingual (English / اردو) tool that formats fuel-relief registration SMS correctly.",
+      "description": "A free public utility that helps people build the exact 9771 registration and token SMS — CNIC, vehicle number, province and registration date — then opens their SMS app pre-filled. It stores nothing and sends nothing on its own.",
+      "role": "Founder & Developer",
+      "tags": [
+        "Public Utility",
+        "Bilingual",
+        "Web App"
+      ],
+      "link": "https://fuelreliefsms.vercel.app/",
+      "accent": "from-violet-500 to-fuchsia-500",
+      "highlights": [
+        "English and Urdu interface",
+        "Guided form that builds the SMS in the correct format",
+        "One-tap 'Send SMS' and copy buttons, monthly quota guide",
+        "Privacy-first: no data stored, no backend calls"
+      ],
+      "problem": "Many people's registration SMS failed because of formatting mistakes. A simple guided form removes the guesswork.",
+      "sortOrder": 1
+    },
+    {
+      "slug": "fbr-enterprise-systems",
+      "title": "FBR Enterprise Systems",
+      "kind": "case-study",
+      "status": "Production",
+      "tagline": "National-scale tax systems built with .NET Core, clean architecture and microservices.",
+      "description": "Full-stack development of enterprise applications for FBR systems — from design to production — with a focus on security, scalability and maintainability under real-world load.",
+      "role": "Software Engineer (.NET) · PRAL",
+      "tags": [
+        ".NET Core",
+        "Microservices",
+        "SQL Server",
+        "Oracle"
+      ],
+      "accent": "from-sky-500 to-blue-600",
+      "highlights": [
+        "Delivered systems from scratch to production",
+        "Clean Architecture and service-based design",
+        "Mentored junior developers and owned technical delivery"
+      ],
+      "link": null,
+      "problem": null,
+      "sortOrder": 2
+    },
+    {
+      "slug": "fbr-iris-pos-integrations",
+      "title": "FBR IRIS & POS Integrations",
+      "kind": "case-study",
+      "status": "Production",
+      "tagline": "APIs and integrations connecting business systems with FBR IRIS and POS.",
+      "description": "Built and maintained .NET APIs, integrations and enhancements for FBR IRIS and point-of-sale components in a large transport company.",
+      "role": ".NET Developer · Daewoo Express",
+      "tags": [
+        "ASP.NET",
+        "REST APIs",
+        "Integrations"
+      ],
+      "accent": "from-indigo-500 to-violet-600",
+      "highlights": [
+        "REST API design and integration",
+        "Reliable production enhancements",
+        "Business-critical uptime"
+      ],
+      "link": null,
+      "problem": null,
+      "sortOrder": 3
+    },
+    {
+      "slug": "insurance-management-system",
+      "title": "Enterprise Insurance System",
+      "kind": "case-study",
+      "status": "Production",
+      "tagline": "Desktop app enhancements plus a modern ASP.NET MVC web portal for a large insurer.",
+      "description": "Enhanced a .NET desktop application, resolved production issues, and built a new ASP.NET MVC web portal to bring key workflows online.",
+      "role": "Senior Software Developer · Carbon8",
+      "tags": [
+        "ASP.NET MVC",
+        "WinForms",
+        "SQL Server"
+      ],
+      "accent": "from-fuchsia-500 to-pink-500",
+      "highlights": [
+        "Legacy desktop modernisation",
+        "New web portal",
+        "Production support"
+      ],
+      "link": null,
+      "problem": null,
+      "sortOrder": 4
+    },
+    {
+      "slug": "industrial-erp",
+      "title": "Industrial ERP — Steel & Flour Mills",
+      "kind": "case-study",
+      "status": "Production",
+      "tagline": "ERP modules and RDLC reporting for steel and flour mills, built with ASP.NET Web Forms and SQL Server and deployed across multiple production sites.",
+      "description": "Built ERP features for steel and flour mills with ASP.NET Web Forms, SQL Server and RDLC reporting, and handled deployments at multiple sites.",
+      "role": "Junior Developer · Cloud Support",
+      "tags": [
+        "Web Forms",
+        "SQL Server",
+        "RDLC"
+      ],
+      "accent": "from-blue-600 to-cyan-500",
+      "highlights": [
+        "ERP modules for mill operations",
+        "Operational reports in RDLC",
+        "Multi-site deployments"
+      ],
+      "link": null,
+      "problem": null,
+      "sortOrder": 5
+    }
+  ],
+  "experience": [
+    {
+      "company": "PRAL",
+      "role": "Software Engineer (.NET)",
+      "period": "Feb 2024 — Present",
+      "current": true,
+      "summary": "Leading full-stack .NET development on FBR systems — delivering enterprise applications from scratch to production while mentoring junior developers and managing technical delivery.",
+      "tech": [
+        ".NET Core",
+        "Clean Architecture",
+        "Microservices",
+        "SQL Server",
+        "Oracle"
+      ],
+      "sortOrder": 0
+    },
+    {
+      "company": "Daewoo Express Pakistan",
+      "role": "Deputy Manager — .NET Developer",
+      "period": "Jan 2023 — Feb 2024",
+      "summary": "Developed and maintained .NET solutions for FBR IRIS and POS components — APIs, integrations and system enhancements.",
+      "tech": [
+        "ASP.NET",
+        "REST APIs",
+        "Integrations",
+        "SQL Server"
+      ],
+      "current": false,
+      "sortOrder": 1
+    },
+    {
+      "company": "Carbon8 Private Ltd.",
+      "role": "Senior Software Developer (.NET)",
+      "period": "2022 — 2023",
+      "summary": "Worked on an enterprise insurance system — enhancing the .NET desktop application, resolving production issues and building a modern ASP.NET MVC web portal.",
+      "tech": [
+        "ASP.NET MVC",
+        "WinForms",
+        "SQL Server"
+      ],
+      "current": false,
+      "sortOrder": 2
+    },
+    {
+      "company": "Cloud Support",
+      "role": "Junior Software Developer (.NET)",
+      "period": "2019 — 2022",
+      "summary": "Started as an intern and grew into a Junior .NET Developer, building ERP solutions for steel and flour mills deployed across multiple production sites.",
+      "tech": [
+        "ASP.NET Web Forms",
+        "SQL Server",
+        "RDLC"
+      ],
+      "current": false,
+      "sortOrder": 3
+    }
+  ],
+  "testimonials": [],
+  "products": [
+    {
+      "slug": "dotnet-clean-architecture-starter-kit",
+      "title": ".NET Clean Architecture Starter Kit",
+      "kind": "Template",
+      "status": "coming-soon",
+      "price": 29,
+      "tagline": "A production-ready ASP.NET Core solution template — skip a week of setup on your next project.",
+      "description": "The project structure I use for real enterprise systems: Domain, Application, Infrastructure and API layers wired together with EF Core, validation, logging, error handling and tests — ready to clone and build on.",
+      "includes": [
+        "Complete ASP.NET Core solution with 4-layer Clean Architecture",
+        "EF Core setup with migrations and repository / unit of work",
+        "Validation, global error handling and structured logging",
+        "Background service and email queue examples",
+        "Unit and integration test projects",
+        "Step-by-step PDF guide explaining every decision"
+      ],
+      "forWho": [
+        ".NET developers starting a new API or SaaS backend",
+        "Teams that want a consistent structure across projects",
+        "Developers learning Clean Architecture from a real example"
+      ],
+      "accent": "from-blue-500 to-violet-600",
+      "faqs": [
+        {
+          "q": "Which .NET version?",
+          "a": "The latest LTS version of .NET at release, with updates for future versions."
+        },
+        {
+          "q": "How do I get it after paying?",
+          "a": "You'll receive an email with your download link immediately after checkout."
+        },
+        {
+          "q": "Can I pay from Pakistan?",
+          "a": "Yes — checkout accepts international cards. The price is shown in USD."
+        },
+        {
+          "q": "Do you offer refunds?",
+          "a": "Yes. If it doesn't help you, email me within 14 days for a full refund."
+        }
+      ],
+      "checkoutUrl": null,
+      "sortOrder": 0
+    },
+    {
+      "slug": "developer-side-income-playbook",
+      "title": "Developer Side-Income Playbook",
+      "kind": "E-book",
+      "status": "coming-soon",
+      "price": 15,
+      "tagline": "From first freelance client to your first digital product — a step-by-step guide for developers.",
+      "description": "The in-depth version of the free starter kit: how to choose your niche, find clients, price your work, get paid internationally and build products that sell while you sleep.",
+      "includes": [
+        "E-book (PDF) with step-by-step chapters",
+        "Proposal and outreach message templates",
+        "Pricing calculator spreadsheet",
+        "90-day action plan checklist"
+      ],
+      "forWho": [
+        "Developers with a job who want a second income stream",
+        "Freelancers who want better clients and higher rates",
+        "Anyone in Pakistan wanting to earn in dollars"
+      ],
+      "accent": "from-violet-500 to-fuchsia-500",
+      "faqs": [
+        {
+          "q": "How do I get it after paying?",
+          "a": "You'll receive an email with your download link immediately after checkout."
+        },
+        {
+          "q": "Can I pay from Pakistan?",
+          "a": "Yes — checkout accepts international cards. The price is shown in USD."
+        },
+        {
+          "q": "Do you offer refunds?",
+          "a": "Yes. If it doesn't help you, email me within 14 days for a full refund."
+        }
+      ],
+      "checkoutUrl": null,
+      "sortOrder": 1
+    }
+  ],
+  "roadmapStages": [
+    {
+      "id": "csharp",
+      "level": "Beginner",
+      "title": "C# and .NET fundamentals",
+      "summary": "The language and runtime every other step builds on.",
+      "sortOrder": 0
+    },
+    {
+      "id": "web",
+      "level": "Beginner",
+      "title": "ASP.NET Core web APIs",
+      "summary": "Build and expose real HTTP APIs.",
+      "sortOrder": 1
+    },
+    {
+      "id": "data",
+      "level": "Intermediate",
+      "title": "Data and EF Core",
+      "summary": "Store and query data efficiently and safely.",
+      "sortOrder": 2
+    },
+    {
+      "id": "security",
+      "level": "Intermediate",
+      "title": "Security and authentication",
+      "summary": "Protect users and data.",
+      "sortOrder": 3
+    },
+    {
+      "id": "architecture",
+      "level": "Intermediate",
+      "title": "Architecture and design",
+      "summary": "Keep codebases changeable as they grow.",
+      "sortOrder": 4
+    },
+    {
+      "id": "quality",
+      "level": "Intermediate",
+      "title": "Testing and code quality",
+      "summary": "Ship with confidence.",
+      "sortOrder": 5
+    },
+    {
+      "id": "ops",
+      "level": "Advanced",
+      "title": "Deployment, DevOps and cloud",
+      "summary": "Get code to production and keep it healthy.",
+      "sortOrder": 6
+    },
+    {
+      "id": "ai",
+      "level": "Advanced",
+      "title": "AI for .NET developers",
+      "summary": "Use AI well — as a tool and inside your products.",
+      "sortOrder": 7
+    }
+  ],
+  "roadmapItems": [
+    {
+      "id": "cs-basics",
+      "stageId": "csharp",
+      "title": "C# syntax, types and control flow",
+      "why": "Value vs. reference types, nullability and pattern matching come up in every code review.",
+      "linkLabel": "C# docs",
+      "linkHref": "https://learn.microsoft.com/dotnet/csharp/",
+      "sortOrder": 0
+    },
+    {
+      "id": "cs-oop",
+      "stageId": "csharp",
+      "title": "Classes, records, interfaces and generics",
+      "why": "Records and generics are how modern .NET models data cleanly.",
+      "linkLabel": "C# type system",
+      "linkHref": "https://learn.microsoft.com/dotnet/csharp/fundamentals/types/",
+      "sortOrder": 1
+    },
+    {
+      "id": "cs-linq",
+      "stageId": "csharp",
+      "title": "LINQ and collections",
+      "why": "You'll query in-memory data and databases with the same LINQ skills.",
+      "linkLabel": "LINQ",
+      "linkHref": "https://learn.microsoft.com/dotnet/csharp/linq/",
+      "sortOrder": 2
+    },
+    {
+      "id": "cs-async",
+      "stageId": "csharp",
+      "title": "async/await and Tasks",
+      "why": "Every web request is async; getting this wrong causes deadlocks and thread starvation.",
+      "linkLabel": "Async programming",
+      "linkHref": "https://learn.microsoft.com/dotnet/csharp/asynchronous-programming/",
+      "sortOrder": 3
+    },
+    {
+      "id": "cs-cli",
+      "stageId": "csharp",
+      "title": "The dotnet CLI, projects and NuGet",
+      "why": "Creating, building and packaging projects without an IDE is a core professional skill.",
+      "linkLabel": ".NET CLI",
+      "linkHref": "https://learn.microsoft.com/dotnet/core/tools/",
+      "sortOrder": 4
+    },
+    {
+      "id": "cs-git",
+      "stageId": "csharp",
+      "title": "Git and GitHub",
+      "why": "Branches, pull requests and clean commits are expected from day one in any team.",
+      "linkLabel": null,
+      "linkHref": null,
+      "sortOrder": 5
+    },
+    {
+      "id": "web-http",
+      "stageId": "web",
+      "title": "HTTP basics: methods, status codes, headers, JSON",
+      "why": "APIs are just HTTP — knowing it well makes debugging easy.",
+      "linkLabel": "MDN HTTP",
+      "linkHref": "https://developer.mozilla.org/docs/Web/HTTP",
+      "sortOrder": 0
+    },
+    {
+      "id": "web-minimal",
+      "stageId": "web",
+      "title": "Minimal APIs and controllers",
+      "why": "Know both styles; most new services start with minimal APIs.",
+      "linkLabel": "ASP.NET Core docs",
+      "linkHref": "https://learn.microsoft.com/aspnet/core/",
+      "sortOrder": 1
+    },
+    {
+      "id": "web-di",
+      "stageId": "web",
+      "title": "Dependency injection and service lifetimes",
+      "why": "Singleton vs. scoped vs. transient bugs are some of the most common in production.",
+      "linkLabel": "Dependency injection",
+      "linkHref": "https://learn.microsoft.com/aspnet/core/fundamentals/dependency-injection",
+      "sortOrder": 2
+    },
+    {
+      "id": "web-config",
+      "stageId": "web",
+      "title": "Configuration, options pattern and environments",
+      "why": "Secrets and settings per environment, without hard-coding.",
+      "linkLabel": "Configuration",
+      "linkHref": "https://learn.microsoft.com/aspnet/core/fundamentals/configuration/",
+      "sortOrder": 3
+    },
+    {
+      "id": "web-validation",
+      "stageId": "web",
+      "title": "Validation and error handling (ProblemDetails)",
+      "why": "Consistent, safe error responses are what separate hobby APIs from production APIs.",
+      "linkLabel": null,
+      "linkHref": null,
+      "sortOrder": 4
+    },
+    {
+      "id": "web-openapi",
+      "stageId": "web",
+      "title": "OpenAPI documentation",
+      "why": "Front-end and mobile teams consume your API through its contract.",
+      "linkLabel": null,
+      "linkHref": null,
+      "sortOrder": 5
+    },
+    {
+      "id": "data-sql",
+      "stageId": "data",
+      "title": "SQL fundamentals: joins, indexes, transactions",
+      "why": "EF Core writes SQL for you, but you still need to read and tune it.",
+      "linkLabel": "SQL Server docs",
+      "linkHref": "https://learn.microsoft.com/sql/sql-server/",
+      "sortOrder": 0
+    },
+    {
+      "id": "data-ef",
+      "stageId": "data",
+      "title": "EF Core: DbContext, migrations, relationships",
+      "why": "The default data-access tool for most .NET applications.",
+      "linkLabel": "EF Core docs",
+      "linkHref": "https://learn.microsoft.com/ef/core/",
+      "sortOrder": 1
+    },
+    {
+      "id": "data-perf",
+      "stageId": "data",
+      "title": "Query performance: N+1, tracking, projections",
+      "why": "Most slow .NET APIs are slow because of database access, not C#.",
+      "linkLabel": "EF Core performance",
+      "linkHref": "https://learn.microsoft.com/ef/core/performance/",
+      "sortOrder": 2
+    },
+    {
+      "id": "data-cache",
+      "stageId": "data",
+      "title": "Caching (in-memory, distributed, output caching)",
+      "why": "The cheapest way to make a busy API fast.",
+      "linkLabel": null,
+      "linkHref": null,
+      "sortOrder": 3
+    },
+    {
+      "id": "sec-auth",
+      "stageId": "security",
+      "title": "Authentication and authorization (cookies, JWT, policies)",
+      "why": "Every real application has users and permissions.",
+      "linkLabel": "ASP.NET Core security",
+      "linkHref": "https://learn.microsoft.com/aspnet/core/security/",
+      "sortOrder": 0
+    },
+    {
+      "id": "sec-owasp",
+      "stageId": "security",
+      "title": "OWASP Top 10",
+      "why": "Injection, broken access control and secrets in code are still the most common breaches.",
+      "linkLabel": "OWASP Top 10",
+      "linkHref": "https://owasp.org/www-project-top-ten/",
+      "sortOrder": 1
+    },
+    {
+      "id": "sec-secrets",
+      "stageId": "security",
+      "title": "Secrets management (user secrets, Key Vault, env vars)",
+      "why": "Leaked connection strings and API keys are an everyday incident.",
+      "linkLabel": null,
+      "linkHref": null,
+      "sortOrder": 2
+    },
+    {
+      "id": "sec-ratelimit",
+      "stageId": "security",
+      "title": "Rate limiting and input validation",
+      "why": "Protects your API from abuse and your bill from surprises.",
+      "linkLabel": null,
+      "linkHref": null,
+      "sortOrder": 3
+    },
+    {
+      "id": "arch-solid",
+      "stageId": "architecture",
+      "title": "SOLID and clean code",
+      "why": "Shared vocabulary for code reviews and design discussions.",
+      "linkLabel": null,
+      "linkHref": null,
+      "sortOrder": 0
+    },
+    {
+      "id": "arch-clean",
+      "stageId": "architecture",
+      "title": "Clean Architecture",
+      "why": "A proven structure for long-lived business systems.",
+      "linkLabel": "My practical guide",
+      "linkHref": "/blog/clean-architecture-aspnet-core-practical-guide",
+      "sortOrder": 1
+    },
+    {
+      "id": "arch-vsa",
+      "stageId": "architecture",
+      "title": "Vertical Slice Architecture",
+      "why": "Organise by feature instead of by layer — great for fast-moving teams.",
+      "linkLabel": null,
+      "linkHref": null,
+      "sortOrder": 2
+    },
+    {
+      "id": "arch-patterns",
+      "stageId": "architecture",
+      "title": "Design patterns: Strategy, Factory, Decorator, Result",
+      "why": "Recognising patterns makes unfamiliar code readable.",
+      "linkLabel": null,
+      "linkHref": null,
+      "sortOrder": 3
+    },
+    {
+      "id": "arch-background",
+      "stageId": "architecture",
+      "title": "Background jobs and queues",
+      "why": "Emails, imports and scheduled work belong outside the request.",
+      "linkLabel": "My BackgroundService guide",
+      "linkHref": "/blog/background-services-dotnet-complete-guide",
+      "sortOrder": 4
+    },
+    {
+      "id": "test-unit",
+      "stageId": "quality",
+      "title": "Unit testing with xUnit",
+      "why": "Fast feedback on business rules.",
+      "linkLabel": ".NET testing",
+      "linkHref": "https://learn.microsoft.com/dotnet/core/testing/",
+      "sortOrder": 0
+    },
+    {
+      "id": "test-integration",
+      "stageId": "quality",
+      "title": "Integration tests with WebApplicationFactory",
+      "why": "Tests the real HTTP pipeline, DI and database together.",
+      "linkLabel": "Integration tests",
+      "linkHref": "https://learn.microsoft.com/aspnet/core/test/integration-tests",
+      "sortOrder": 1
+    },
+    {
+      "id": "test-analyzers",
+      "stageId": "quality",
+      "title": "Analyzers, formatting and code review habits",
+      "why": "Automated rules catch problems before reviewers (and AI tools) do.",
+      "linkLabel": null,
+      "linkHref": null,
+      "sortOrder": 2
+    },
+    {
+      "id": "ops-docker",
+      "stageId": "ops",
+      "title": "Docker and containers",
+      "why": "The standard way to package and run .NET services anywhere.",
+      "linkLabel": "Containerize .NET",
+      "linkHref": "https://learn.microsoft.com/dotnet/core/docker/introduction",
+      "sortOrder": 0
+    },
+    {
+      "id": "ops-ci",
+      "stageId": "ops",
+      "title": "CI/CD with GitHub Actions or Azure DevOps",
+      "why": "Every push built, tested and deployable.",
+      "linkLabel": null,
+      "linkHref": null,
+      "sortOrder": 1
+    },
+    {
+      "id": "ops-logging",
+      "stageId": "ops",
+      "title": "Structured logging, health checks and OpenTelemetry",
+      "why": "You can't fix what you can't see in production.",
+      "linkLabel": "Observability",
+      "linkHref": "https://learn.microsoft.com/dotnet/core/diagnostics/observability-with-otel",
+      "sortOrder": 2
+    },
+    {
+      "id": "ops-cloud",
+      "stageId": "ops",
+      "title": "One cloud platform (Azure or AWS)",
+      "why": "App hosting, databases and storage — enough to deploy your own projects.",
+      "linkLabel": null,
+      "linkHref": null,
+      "sortOrder": 3
+    },
+    {
+      "id": "ops-linux",
+      "stageId": "ops",
+      "title": "Linux server basics, a reverse proxy and HTTPS",
+      "why": "Run your own VPS: SSH, firewalls, Nginx or Caddy, and free certificates.",
+      "linkLabel": null,
+      "linkHref": null,
+      "sortOrder": 4
+    },
+    {
+      "id": "ai-assist",
+      "stageId": "ai",
+      "title": "AI coding assistants, used responsibly",
+      "why": "Faster boilerplate and tests — but you review every line you merge.",
+      "linkLabel": null,
+      "linkHref": null,
+      "sortOrder": 0
+    },
+    {
+      "id": "ai-api",
+      "stageId": "ai",
+      "title": "Calling LLM APIs from .NET",
+      "why": "Summaries, classification and chat features are now common product requirements.",
+      "linkLabel": ".NET AI docs",
+      "linkHref": "https://learn.microsoft.com/dotnet/ai/",
+      "sortOrder": 1
+    },
+    {
+      "id": "ai-rag",
+      "stageId": "ai",
+      "title": "Retrieval-augmented generation (RAG) and embeddings",
+      "why": "How AI answers questions about your own company data.",
+      "linkLabel": null,
+      "linkHref": null,
+      "sortOrder": 2
+    },
+    {
+      "id": "ai-agents",
+      "stageId": "ai",
+      "title": "Tool calling and agents",
+      "why": "Letting models call your APIs safely is the next big integration skill.",
+      "linkLabel": null,
+      "linkHref": null,
+      "sortOrder": 3
+    }
+  ],
+  "quizQuestions": [
+    {
+      "id": "di-lifetimes",
+      "topic": "Dependency injection",
+      "question": "A service registered with AddScoped in ASP.NET Core lives for…",
+      "options": [
+        "The whole application lifetime",
+        "One HTTP request",
+        "Each time it is injected",
+        "One minute by default"
+      ],
+      "answer": 1,
+      "explanation": "Scoped services are created once per scope, and ASP.NET Core creates one scope per HTTP request. Singletons live for the app's lifetime; transients are created every time they're requested.",
+      "published": true,
+      "sortOrder": 0
+    },
+    {
+      "id": "captive-dependency",
+      "topic": "Dependency injection",
+      "question": "What is the problem with injecting a scoped DbContext into a singleton service?",
+      "options": [
+        "Nothing — it works fine",
+        "The DbContext becomes a 'captive dependency' shared across requests",
+        "It makes the singleton transient",
+        "EF Core throws on every query"
+      ],
+      "answer": 1,
+      "explanation": "The singleton keeps the first DbContext forever, so it's shared across requests and threads — a classic captive-dependency bug. Create a scope (IServiceScopeFactory) inside the singleton instead.",
+      "published": true,
+      "sortOrder": 1
+    },
+    {
+      "id": "async-void",
+      "topic": "Async",
+      "question": "Why should you avoid `async void` methods (except event handlers)?",
+      "options": [
+        "They run synchronously",
+        "Exceptions can't be caught by the caller and can crash the process",
+        "They are slower than async Task",
+        "They can't use await"
+      ],
+      "answer": 1,
+      "explanation": "An async void method returns nothing to await, so the caller can't observe completion or catch its exceptions. Unhandled exceptions are raised on the synchronization context and can crash the app.",
+      "published": true,
+      "sortOrder": 2
+    },
+    {
+      "id": "result-blocking",
+      "topic": "Async",
+      "question": "What is the risk of calling `.Result` on a Task in ASP.NET Core code?",
+      "options": [
+        "None in .NET Core",
+        "It blocks a thread-pool thread and can cause thread starvation under load",
+        "It returns null",
+        "It always throws"
+      ],
+      "answer": 1,
+      "explanation": "Blocking on async work ('sync over async') ties up thread-pool threads. Under load the pool starves and requests queue up. Use await all the way down.",
+      "published": true,
+      "sortOrder": 3
+    },
+    {
+      "id": "record",
+      "topic": "C#",
+      "question": "What does a C# `record` give you by default?",
+      "options": [
+        "Reference equality only",
+        "Value-based equality, a readable ToString and non-destructive mutation with `with`",
+        "Automatic database mapping",
+        "Thread safety"
+      ],
+      "answer": 1,
+      "explanation": "Records compare by value (all properties), generate a useful ToString, and support `with` expressions to create modified copies.",
+      "published": true,
+      "sortOrder": 4
+    },
+    {
+      "id": "ienumerable-iqueryable",
+      "topic": "LINQ / EF Core",
+      "question": "In EF Core, what is the key difference between filtering an IQueryable and an IEnumerable?",
+      "options": [
+        "No difference",
+        "IQueryable filters are translated to SQL; IEnumerable filters run in memory after data is loaded",
+        "IEnumerable is always faster",
+        "IQueryable can't be filtered"
+      ],
+      "answer": 1,
+      "explanation": "IQueryable builds an expression tree that EF Core translates to SQL, so the database does the filtering. Switching to IEnumerable (e.g. via AsEnumerable) too early loads every row first.",
+      "published": true,
+      "sortOrder": 5
+    },
+    {
+      "id": "n-plus-1",
+      "topic": "LINQ / EF Core",
+      "question": "What is the 'N+1 query problem'?",
+      "options": [
+        "A query that returns N+1 rows",
+        "Running one query for a list, then one more query per item in the list",
+        "A SQL syntax error",
+        "Using too many indexes"
+      ],
+      "answer": 1,
+      "explanation": "Loading 100 orders and then lazily loading each order's customer runs 101 queries. Use Include or a projection (Select) to fetch what you need in one query.",
+      "published": true,
+      "sortOrder": 6
+    },
+    {
+      "id": "asnotracking",
+      "topic": "LINQ / EF Core",
+      "question": "When should you use AsNoTracking() in EF Core?",
+      "options": [
+        "When you will update the entities",
+        "For read-only queries, to skip change-tracking overhead",
+        "Only with raw SQL",
+        "Never — it is deprecated"
+      ],
+      "answer": 1,
+      "explanation": "Change tracking costs memory and CPU. For data you only read and return (most GET endpoints), AsNoTracking makes queries faster.",
+      "published": true,
+      "sortOrder": 7
+    },
+    {
+      "id": "middleware-order",
+      "topic": "ASP.NET Core",
+      "question": "Why does middleware order matter in ASP.NET Core?",
+      "options": [
+        "It doesn't — the framework sorts it",
+        "Each middleware runs in the order it's added, so e.g. authentication must run before authorization",
+        "Only the last middleware runs",
+        "Order only matters in development"
+      ],
+      "answer": 1,
+      "explanation": "Requests flow through middleware in registration order (and responses in reverse). UseAuthentication must come before UseAuthorization, and exception handling should be registered early.",
+      "published": true,
+      "sortOrder": 8
+    },
+    {
+      "id": "httpclient",
+      "topic": "ASP.NET Core",
+      "question": "What is the recommended way to use HttpClient in ASP.NET Core?",
+      "options": [
+        "new HttpClient() in every request and dispose it",
+        "IHttpClientFactory (or typed/named clients)",
+        "A static HttpClient with no DNS refresh",
+        "WebClient"
+      ],
+      "answer": 1,
+      "explanation": "Creating and disposing HttpClient per request can exhaust sockets. IHttpClientFactory pools and recycles handlers correctly and handles DNS changes.",
+      "published": true,
+      "sortOrder": 9
+    },
+    {
+      "id": "problem-details",
+      "topic": "ASP.NET Core",
+      "question": "What is ProblemDetails used for?",
+      "options": [
+        "Logging exceptions to a file",
+        "A standard JSON format (RFC 9457) for HTTP API error responses",
+        "Validating models",
+        "Describing database errors only"
+      ],
+      "answer": 1,
+      "explanation": "ProblemDetails gives clients a consistent error shape (type, title, status, detail). ASP.NET Core can produce it for unhandled exceptions and validation errors.",
+      "published": true,
+      "sortOrder": 10
+    },
+    {
+      "id": "clean-arch-deps",
+      "topic": "Architecture",
+      "question": "In Clean Architecture, which way do dependencies point?",
+      "options": [
+        "From Domain towards Infrastructure",
+        "Inward — outer layers depend on the Domain, never the reverse",
+        "Every layer depends on every other layer",
+        "From the database outward"
+      ],
+      "answer": 1,
+      "explanation": "The Domain depends on nothing. Application depends on Domain; Infrastructure and API depend on Application. That keeps business rules independent of frameworks and databases.",
+      "published": true,
+      "sortOrder": 11
+    },
+    {
+      "id": "background-scope",
+      "topic": "Architecture",
+      "question": "Inside a BackgroundService, how should you use a scoped service like DbContext?",
+      "options": [
+        "Inject it into the constructor",
+        "Create a scope with IServiceScopeFactory for each unit of work",
+        "Make DbContext a singleton",
+        "You can't use EF Core in background services"
+      ],
+      "answer": 1,
+      "explanation": "BackgroundService is a singleton, so constructor-injecting a scoped DbContext creates a captive dependency. Create a fresh scope per job iteration and resolve the DbContext from it.",
+      "published": true,
+      "sortOrder": 12
+    },
+    {
+      "id": "idempotent",
+      "topic": "API design",
+      "question": "Which HTTP methods are idempotent by definition?",
+      "options": [
+        "POST and PATCH",
+        "GET, PUT and DELETE",
+        "Only GET",
+        "All methods"
+      ],
+      "answer": 1,
+      "explanation": "Repeating GET, PUT or DELETE has the same effect as doing it once. POST (and usually PATCH) is not idempotent, which matters for retries.",
+      "published": true,
+      "sortOrder": 13
+    },
+    {
+      "id": "secrets",
+      "topic": "Security",
+      "question": "Where should production connection strings and API keys live?",
+      "options": [
+        "In appsettings.json committed to git",
+        "In environment variables or a secret store like Azure Key Vault",
+        "Hard-coded in a constants class",
+        "In the front-end code"
+      ],
+      "answer": 1,
+      "explanation": "Secrets in source control leak through forks, logs and history. Load them from environment variables or a secret manager; use 'user secrets' locally.",
+      "published": true,
+      "sortOrder": 14
+    }
+  ],
+  "settings": [
+    {
+      "key": "announcement",
+      "value": {
+        "text": "New: the free, interactive ASP.NET Core Developer Roadmap 2026",
+        "href": "/free/dotnet-roadmap-2026",
+        "cta": "Open the roadmap",
+        "enabled": true
+      }
+    }
+  ]
+}

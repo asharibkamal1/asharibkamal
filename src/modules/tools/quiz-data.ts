@@ -1,190 +1,21 @@
-// .NET interview quiz questions. `answer` is the index of the correct option.
+// .NET interview quiz questions — stored in the database (quiz_questions), edited in /admin/quiz.
+import { cacheLife, cacheTag } from "next/cache";
+import { asc, eq } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import { FREE_TAG } from "@/modules/free/roadmap";
+
+/** `answer` is the index of the correct option. */
 export type QuizQuestion = { id: string; topic: string; question: string; options: string[]; answer: number; explanation: string };
 
-export const quizQuestions: QuizQuestion[] = [
-  {
-    id: "di-lifetimes",
-    topic: "Dependency injection",
-    question: "A service registered with AddScoped in ASP.NET Core lives for…",
-    options: ["The whole application lifetime", "One HTTP request", "Each time it is injected", "One minute by default"],
-    answer: 1,
-    explanation: "Scoped services are created once per scope, and ASP.NET Core creates one scope per HTTP request. Singletons live for the app's lifetime; transients are created every time they're requested.",
-  },
-  {
-    id: "captive-dependency",
-    topic: "Dependency injection",
-    question: "What is the problem with injecting a scoped DbContext into a singleton service?",
-    options: [
-      "Nothing — it works fine",
-      "The DbContext becomes a 'captive dependency' shared across requests",
-      "It makes the singleton transient",
-      "EF Core throws on every query",
-    ],
-    answer: 1,
-    explanation: "The singleton keeps the first DbContext forever, so it's shared across requests and threads — a classic captive-dependency bug. Create a scope (IServiceScopeFactory) inside the singleton instead.",
-  },
-  {
-    id: "async-void",
-    topic: "Async",
-    question: "Why should you avoid `async void` methods (except event handlers)?",
-    options: [
-      "They run synchronously",
-      "Exceptions can't be caught by the caller and can crash the process",
-      "They are slower than async Task",
-      "They can't use await",
-    ],
-    answer: 1,
-    explanation: "An async void method returns nothing to await, so the caller can't observe completion or catch its exceptions. Unhandled exceptions are raised on the synchronization context and can crash the app.",
-  },
-  {
-    id: "result-blocking",
-    topic: "Async",
-    question: "What is the risk of calling `.Result` on a Task in ASP.NET Core code?",
-    options: [
-      "None in .NET Core",
-      "It blocks a thread-pool thread and can cause thread starvation under load",
-      "It returns null",
-      "It always throws",
-    ],
-    answer: 1,
-    explanation: "Blocking on async work ('sync over async') ties up thread-pool threads. Under load the pool starves and requests queue up. Use await all the way down.",
-  },
-  {
-    id: "record",
-    topic: "C#",
-    question: "What does a C# `record` give you by default?",
-    options: [
-      "Reference equality only",
-      "Value-based equality, a readable ToString and non-destructive mutation with `with`",
-      "Automatic database mapping",
-      "Thread safety",
-    ],
-    answer: 1,
-    explanation: "Records compare by value (all properties), generate a useful ToString, and support `with` expressions to create modified copies.",
-  },
-  {
-    id: "ienumerable-iqueryable",
-    topic: "LINQ / EF Core",
-    question: "In EF Core, what is the key difference between filtering an IQueryable and an IEnumerable?",
-    options: [
-      "No difference",
-      "IQueryable filters are translated to SQL; IEnumerable filters run in memory after data is loaded",
-      "IEnumerable is always faster",
-      "IQueryable can't be filtered",
-    ],
-    answer: 1,
-    explanation: "IQueryable builds an expression tree that EF Core translates to SQL, so the database does the filtering. Switching to IEnumerable (e.g. via AsEnumerable) too early loads every row first.",
-  },
-  {
-    id: "n-plus-1",
-    topic: "LINQ / EF Core",
-    question: "What is the 'N+1 query problem'?",
-    options: [
-      "A query that returns N+1 rows",
-      "Running one query for a list, then one more query per item in the list",
-      "A SQL syntax error",
-      "Using too many indexes",
-    ],
-    answer: 1,
-    explanation: "Loading 100 orders and then lazily loading each order's customer runs 101 queries. Use Include or a projection (Select) to fetch what you need in one query.",
-  },
-  {
-    id: "asnotracking",
-    topic: "LINQ / EF Core",
-    question: "When should you use AsNoTracking() in EF Core?",
-    options: [
-      "When you will update the entities",
-      "For read-only queries, to skip change-tracking overhead",
-      "Only with raw SQL",
-      "Never — it is deprecated",
-    ],
-    answer: 1,
-    explanation: "Change tracking costs memory and CPU. For data you only read and return (most GET endpoints), AsNoTracking makes queries faster.",
-  },
-  {
-    id: "middleware-order",
-    topic: "ASP.NET Core",
-    question: "Why does middleware order matter in ASP.NET Core?",
-    options: [
-      "It doesn't — the framework sorts it",
-      "Each middleware runs in the order it's added, so e.g. authentication must run before authorization",
-      "Only the last middleware runs",
-      "Order only matters in development",
-    ],
-    answer: 1,
-    explanation: "Requests flow through middleware in registration order (and responses in reverse). UseAuthentication must come before UseAuthorization, and exception handling should be registered early.",
-  },
-  {
-    id: "httpclient",
-    topic: "ASP.NET Core",
-    question: "What is the recommended way to use HttpClient in ASP.NET Core?",
-    options: [
-      "new HttpClient() in every request and dispose it",
-      "IHttpClientFactory (or typed/named clients)",
-      "A static HttpClient with no DNS refresh",
-      "WebClient",
-    ],
-    answer: 1,
-    explanation: "Creating and disposing HttpClient per request can exhaust sockets. IHttpClientFactory pools and recycles handlers correctly and handles DNS changes.",
-  },
-  {
-    id: "problem-details",
-    topic: "ASP.NET Core",
-    question: "What is ProblemDetails used for?",
-    options: [
-      "Logging exceptions to a file",
-      "A standard JSON format (RFC 9457) for HTTP API error responses",
-      "Validating models",
-      "Describing database errors only",
-    ],
-    answer: 1,
-    explanation: "ProblemDetails gives clients a consistent error shape (type, title, status, detail). ASP.NET Core can produce it for unhandled exceptions and validation errors.",
-  },
-  {
-    id: "clean-arch-deps",
-    topic: "Architecture",
-    question: "In Clean Architecture, which way do dependencies point?",
-    options: [
-      "From Domain towards Infrastructure",
-      "Inward — outer layers depend on the Domain, never the reverse",
-      "Every layer depends on every other layer",
-      "From the database outward",
-    ],
-    answer: 1,
-    explanation: "The Domain depends on nothing. Application depends on Domain; Infrastructure and API depend on Application. That keeps business rules independent of frameworks and databases.",
-  },
-  {
-    id: "background-scope",
-    topic: "Architecture",
-    question: "Inside a BackgroundService, how should you use a scoped service like DbContext?",
-    options: [
-      "Inject it into the constructor",
-      "Create a scope with IServiceScopeFactory for each unit of work",
-      "Make DbContext a singleton",
-      "You can't use EF Core in background services",
-    ],
-    answer: 1,
-    explanation: "BackgroundService is a singleton, so constructor-injecting a scoped DbContext creates a captive dependency. Create a fresh scope per job iteration and resolve the DbContext from it.",
-  },
-  {
-    id: "idempotent",
-    topic: "API design",
-    question: "Which HTTP methods are idempotent by definition?",
-    options: ["POST and PATCH", "GET, PUT and DELETE", "Only GET", "All methods"],
-    answer: 1,
-    explanation: "Repeating GET, PUT or DELETE has the same effect as doing it once. POST (and usually PATCH) is not idempotent, which matters for retries.",
-  },
-  {
-    id: "secrets",
-    topic: "Security",
-    question: "Where should production connection strings and API keys live?",
-    options: [
-      "In appsettings.json committed to git",
-      "In environment variables or a secret store like Azure Key Vault",
-      "Hard-coded in a constants class",
-      "In the front-end code",
-    ],
-    answer: 1,
-    explanation: "Secrets in source control leak through forks, logs and history. Load them from environment variables or a secret manager; use 'user secrets' locally.",
-  },
-];
+export async function getQuizQuestions(): Promise<QuizQuestion[]> {
+  "use cache";
+  cacheTag(FREE_TAG);
+  cacheLife("days");
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(schema.quizQuestions)
+    .where(eq(schema.quizQuestions.published, true))
+    .orderBy(asc(schema.quizQuestions.sortOrder));
+  return rows.map((r) => ({ id: r.id, topic: r.topic, question: r.question, options: r.options, answer: r.answer, explanation: r.explanation }));
+}

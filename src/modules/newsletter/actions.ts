@@ -2,6 +2,7 @@
 
 import { field, type FormState, isProduction, isValidEmail, looksLikeBot } from "@/shared/lib/forms";
 import { clientIp, isRateLimited } from "@/shared/lib/rate-limit";
+import { saveSubscriber } from "@/modules/inbox/repo";
 import { isKitConfigured, subscribeToKit } from "./kit";
 
 export async function subscribe(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -28,14 +29,17 @@ export async function subscribe(_prev: FormState, formData: FormData): Promise<F
       return { status: "error", message: "Signups are temporarily unavailable. Please try again later." };
     }
     console.info(`[newsletter] (dev, Kit not configured) would subscribe ${email} from "${source}"`);
+    await saveSubscriber({ email, source, kitOk: false });
     return { status: "success", message: "Dev mode: Kit isn't configured yet, so nothing was sent." };
   }
 
   try {
     await subscribeToKit({ email, firstName });
+    await saveSubscriber({ email, source, kitOk: true });
     return { status: "success", message: "Almost done — check your inbox to confirm your subscription." };
   } catch (error) {
     console.error("[newsletter] subscribe failed", error);
+    await saveSubscriber({ email, source, kitOk: false });
     return { status: "error", message: "Something went wrong. Please try again in a minute." };
   }
 }

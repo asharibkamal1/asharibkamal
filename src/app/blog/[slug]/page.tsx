@@ -18,13 +18,13 @@ import { NewsletterCta } from "@/modules/newsletter";
 import { breadcrumbSchema, JsonLd } from "@/modules/seo";
 import { Badge, Container } from "@/shared/ui/primitives";
 
-export function generateStaticParams() {
+export async function generateStaticParams() {
   return postStaticParams();
 }
 
 export async function generateMetadata({ params }: PageProps<"/blog/[slug]">) {
   const { slug } = await params;
-  const post = getPost(slug);
+  const post = await getPost(slug);
   if (!post) return {};
   const path = `/blog/${slug}`;
   return {
@@ -54,11 +54,11 @@ export const instant = false;
 
 export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
   const { slug } = await params;
-  const post = getPost(slug);
+  const post = await getPost(slug);
   if (!post) notFound();
 
   const category = getCategory(post.category);
-  const related = getRelatedPosts(post);
+  const related = await getRelatedPosts(post);
   const url = `${siteConfig.url}/blog/${post.slug}`;
 
   return (

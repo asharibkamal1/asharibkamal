@@ -12,9 +12,9 @@ async function CopyrightYear() {
   return <>{new Date().getFullYear()}</>;
 }
 
-export function SiteFooter() {
+export async function SiteFooter() {
   // Featured and newest articles first, then the free roadmap and tools.
-  const posts = getAllPosts()
+  const posts = (await getAllPosts())
     .filter((p) => !p.draft)
     .sort((a, b) => Number(!!b.featured) - Number(!!a.featured))
     .slice(0, 3)

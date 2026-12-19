@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { cn } from "@/shared/ui/primitives";
 import type { Project } from "../types";
-import { ProjectCard } from "./sections";
+import { ProjectCard } from "./project-card";
 
 const filters = [
   { id: "all", label: "All" },

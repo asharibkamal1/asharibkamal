@@ -2,18 +2,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CheckCircle2, UserCheck } from "lucide-react";
 import { siteConfig } from "@/config/site";
-import { BuyBox, getProduct, ProductCard, products } from "@/modules/products";
+import { BuyBox, getProduct, getProducts, ProductCard } from "@/modules/products";
 import { AuthorBox } from "@/modules/blog";
 import { breadcrumbSchema, JsonLd, pageMetadata } from "@/modules/seo";
 import { Container, cn, SectionHeading } from "@/shared/ui/primitives";
 
-export function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }));
+export async function generateStaticParams() {
+  return (await getProducts()).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">) {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const product = await getProduct(slug);
   if (!product) return {};
   return pageMetadata({ title: product.title, description: product.tagline, path: `/products/${slug}` });
 }
@@ -24,9 +24,9 @@ export const instant = false;
 
 export default async function ProductPage({ params }: PageProps<"/products/[slug]">) {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const product = await getProduct(slug);
   if (!product) notFound();
-  const others = products.filter((p) => p.slug !== slug);
+  const others = (await getProducts()).filter((p) => p.slug !== slug);
   const url = `${siteConfig.url}/products/${slug}`;
 
   return (

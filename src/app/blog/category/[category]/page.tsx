@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: PageProps<"/blog/category/[ca
   const category = getCategory(slug);
   if (!category) return {};
   // Empty categories are thin pages: keep them out of Google until they have articles.
-  const isEmpty = getPostsByCategory(slug).filter((p) => !p.draft).length === 0;
+  const isEmpty = (await getPostsByCategory(slug)).filter((p) => !p.draft).length === 0;
   return pageMetadata({
     title: `${category.name} Articles`,
     description: category.description,
@@ -30,7 +30,7 @@ export default async function CategoryPage({ params }: PageProps<"/blog/category
   const { category: slug } = await params;
   const category = getCategory(slug);
   if (!category) notFound();
-  const posts = getPostsByCategory(slug);
+  const posts = await getPostsByCategory(slug);
 
   return (
     <>

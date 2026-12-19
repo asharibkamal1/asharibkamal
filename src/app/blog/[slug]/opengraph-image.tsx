@@ -6,14 +6,14 @@ export const alt = "Article by Asharib Kamal";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export function generateStaticParams() {
+export async function generateStaticParams() {
   return postStaticParams();
 }
 
 // Per-article social share card.
 export default async function PostOgImage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const post = getPost(slug);
+  const post = await getPost(slug);
   const category = post ? getCategory(post.category)?.name : undefined;
 
   return new ImageResponse(

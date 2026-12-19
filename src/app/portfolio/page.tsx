@@ -1,7 +1,7 @@
 import {
   ExperienceTimeline,
   ProfileHero,
-  projects,
+  getProjects,
   ProjectsGrid,
   SkillsSection,
   StatsRow,
@@ -17,7 +17,8 @@ export const metadata = pageMetadata({
   path: "/portfolio",
 });
 
-export default function PortfolioPage() {
+export default async function PortfolioPage() {
+  const projects = await getProjects();
   return (
     <>
       <ProfileHero

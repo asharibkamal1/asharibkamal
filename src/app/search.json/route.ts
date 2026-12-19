@@ -1,7 +1,7 @@
 import { siteConfig } from "@/config/site";
 import { getAllPosts, getCategory } from "@/modules/blog";
-import { projects } from "@/modules/portfolio";
-import { products } from "@/modules/products";
+import { getProjects } from "@/modules/portfolio";
+import { getProducts } from "@/modules/products";
 import { freeResources, freeTools } from "@/modules/free/catalog";
 import type { SearchItem } from "@/modules/search/types";
 
@@ -16,7 +16,7 @@ export async function GET() {
     { type: "page", title: "Contact", description: `Email ${siteConfig.email}`, href: "/contact" },
   ];
 
-  const posts: SearchItem[] = getAllPosts()
+  const posts: SearchItem[] = (await getAllPosts())
     .filter((p) => !p.draft)
     .map((p) => ({
       type: "post",
@@ -26,7 +26,7 @@ export async function GET() {
       keywords: [...p.tags, getCategory(p.category)?.name ?? ""].join(" "),
     }));
 
-  const projectItems: SearchItem[] = projects.map((p) => ({
+  const projectItems: SearchItem[] = (await getProjects()).map((p) => ({
     type: "project",
     title: p.title,
     description: p.tagline,
@@ -34,7 +34,7 @@ export async function GET() {
     keywords: p.tags.join(" "),
   }));
 
-  const productItems: SearchItem[] = products.map((p) => ({
+  const productItems: SearchItem[] = (await getProducts()).map((p) => ({
     type: "product",
     title: p.title,
     description: p.tagline,

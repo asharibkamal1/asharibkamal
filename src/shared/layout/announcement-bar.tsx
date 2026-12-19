@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
-import { siteConfig } from "@/config/site";
+import { getAnnouncement } from "@/modules/settings/repo";
 
-/** Site-wide one-liner (configured in siteConfig.announcement). Scrolls away; the header stays sticky. */
-export function AnnouncementBar() {
-  const a = siteConfig.announcement;
-  if (!a) return null;
+/** Site-wide one-liner (edited in /admin/settings). Scrolls away; the header stays sticky. */
+export async function AnnouncementBar() {
+  const a = await getAnnouncement();
+  if (!a || !a.enabled) return null;
   return (
     <div className="bg-gradient-brand text-white">
       <Link

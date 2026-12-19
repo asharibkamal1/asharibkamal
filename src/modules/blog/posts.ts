@@ -1,29 +1,28 @@
-import fs from "node:fs";
-import path from "node:path";
-import { cache } from "react";
-import matter from "gray-matter";
+import { cacheLife, cacheTag } from "next/cache";
+import { asc, desc } from "drizzle-orm";
 import GithubSlugger from "github-slugger";
-import { type CategorySlug, getCategory } from "./categories";
+import { getDb, schema } from "@/db";
+import type { CategorySlug } from "./categories";
 
-const POSTS_DIR = path.join(process.cwd(), "content", "blog");
+// Drafts are visible in local development only.
 const SHOW_DRAFTS = process.env.NODE_ENV !== "production";
 
-export type PostFrontmatter = {
+/** Cache tag for everything derived from posts; admin saves call updateTag(POSTS_TAG). */
+export const POSTS_TAG = "posts";
+
+export type TocItem = { id: string; text: string; level: 2 | 3 };
+
+export type Post = {
+  id: number;
+  slug: string;
   title: string;
   description: string;
   date: string; // YYYY-MM-DD
   updated?: string;
   category: CategorySlug;
-  tags?: string[];
-  featured?: boolean;
-  draft?: boolean;
-};
-
-export type TocItem = { id: string; text: string; level: 2 | 3 };
-
-export type Post = PostFrontmatter & {
-  slug: string;
   tags: string[];
+  featured: boolean;
+  draft: boolean;
   content: string;
   readingMinutes: number;
   toc: TocItem[];
@@ -46,56 +45,48 @@ function extractToc(content: string): TocItem[] {
   return items;
 }
 
-function parseFile(file: string): Post {
-  const slug = file.replace(/\.mdx?$/, "");
-  const raw = fs.readFileSync(path.join(POSTS_DIR, file), "utf8");
-  const { data, content } = matter(raw);
-  const fm = data as PostFrontmatter;
+/** All visible posts, newest first. Cached until an admin edit invalidates the "posts" tag. */
+export async function getAllPosts(): Promise<Post[]> {
+  "use cache";
+  cacheTag(POSTS_TAG);
+  cacheLife("days");
 
-  if (!fm.title || !fm.description || !fm.date || !fm.category) {
-    throw new Error(`Post "${file}" is missing title, description, date or category in its frontmatter.`);
-  }
-  if (!getCategory(fm.category)) {
-    throw new Error(`Post "${file}" has unknown category "${fm.category}". See src/modules/blog/categories.ts.`);
-  }
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(schema.posts)
+    .orderBy(desc(schema.posts.publishedOn), asc(schema.posts.id));
 
-  // gray-matter turns unquoted YAML dates into Date objects; normalise to YYYY-MM-DD.
-  const toIso = (d: unknown) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d));
-
-  return {
-    ...fm,
-    slug,
-    date: toIso(fm.date),
-    updated: fm.updated ? toIso(fm.updated) : undefined,
-    tags: fm.tags ?? [],
-    content,
-    readingMinutes: readingMinutes(content),
-    toc: extractToc(content),
-  };
+  return rows
+    .filter((r) => SHOW_DRAFTS || !r.draft)
+    .map((r) => ({
+      id: r.id,
+      slug: r.slug,
+      title: r.title,
+      description: r.description,
+      date: r.publishedOn,
+      updated: r.updatedOn ?? undefined,
+      category: r.category as CategorySlug,
+      tags: r.tags,
+      featured: r.featured,
+      draft: r.draft,
+      content: r.content,
+      readingMinutes: readingMinutes(r.content),
+      toc: extractToc(r.content),
+    }));
 }
 
-/** All visible posts, newest first. Drafts are shown in development only. */
-export const getAllPosts = cache((): Post[] => {
-  if (!fs.existsSync(POSTS_DIR)) return [];
-  return fs
-    .readdirSync(POSTS_DIR)
-    .filter((f) => /\.mdx?$/.test(f))
-    .map(parseFile)
-    .filter((p) => SHOW_DRAFTS || !p.draft)
-    .sort((a, b) => b.date.localeCompare(a.date));
-});
-
-export function getPost(slug: string) {
-  return getAllPosts().find((p) => p.slug === slug);
+export async function getPost(slug: string) {
+  return (await getAllPosts()).find((p) => p.slug === slug);
 }
 
-export function getPostsByCategory(category: string) {
-  return getAllPosts().filter((p) => p.category === category);
+export async function getPostsByCategory(category: string) {
+  return (await getAllPosts()).filter((p) => p.category === category);
 }
 
 /** Same category first, then shared tags. */
-export function getRelatedPosts(post: Post, limit = 3) {
-  return getAllPosts()
+export async function getRelatedPosts(post: Post, limit = 3) {
+  return (await getAllPosts())
     .filter((p) => p.slug !== post.slug)
     .map((p) => ({
       post: p,
@@ -120,7 +111,7 @@ export function formatDate(date: string) {
  * Params for /blog/[slug]. Cache Components requires at least one entry, so while every
  * post is still a draft we prerender a single placeholder that resolves to a 404.
  */
-export function postStaticParams() {
-  const posts = getAllPosts();
+export async function postStaticParams() {
+  const posts = await getAllPosts();
   return posts.length > 0 ? posts.map((p) => ({ slug: p.slug })) : [{ slug: "coming-soon" }];
 }

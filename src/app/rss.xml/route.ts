@@ -5,7 +5,7 @@ const escape = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export async function GET() {
-  const posts = getAllPosts().filter((p) => !p.draft);
+  const posts = (await getAllPosts()).filter((p) => !p.draft);
   const items = posts
     .map((p) => {
       const url = `${siteConfig.url}/blog/${p.slug}`;

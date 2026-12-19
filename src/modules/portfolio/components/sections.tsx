@@ -1,8 +1,8 @@
-import Link from "next/link";
-import { ArrowUpRight, Building2, Quote, RefreshCw, Rocket, Server } from "lucide-react";
+import { Building2, Quote, RefreshCw, Rocket, Server } from "lucide-react";
 import { Badge, Card, Container, SectionHeading, cn } from "@/shared/ui/primitives";
-import { experience, services, skillGroups, stats, testimonials } from "../data";
-import type { Project, Service } from "../types";
+import { services, skillGroups, stats } from "../data";
+import { getExperience, getTestimonials } from "../repo";
+import type { Service } from "../types";
 
 export function StatsRow() {
   return (
@@ -43,7 +43,8 @@ export function SkillsSection() {
   );
 }
 
-export function ExperienceTimeline() {
+export async function ExperienceTimeline() {
+  const experience = await getExperience();
   return (
     <Container className="py-20">
       <SectionHeading eyebrow="Experience" title="Where I've built" description="From intern to leading enterprise delivery on national-scale systems." />
@@ -76,35 +77,6 @@ export function ExperienceTimeline() {
   );
 }
 
-export function ProjectCard({ project }: { project: Project }) {
-  return (
-    <Link
-      href={`/portfolio/${project.slug}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-all duration-200 hover:-translate-y-1 hover:border-brand-2/50 hover:shadow-xl hover:shadow-brand-2/10"
-    >
-      <div className={cn("relative flex h-40 items-end bg-gradient-to-br p-5", project.accent)}>
-        <div className="grid-pattern absolute inset-0 opacity-30" aria-hidden="true" />
-        <span className="relative text-2xl font-extrabold leading-tight text-white drop-shadow">{project.title}</span>
-        <span className="absolute right-4 top-4 rounded-full bg-black/25 px-2.5 py-0.5 text-xs font-medium text-white backdrop-blur">
-          {project.status}
-        </span>
-      </div>
-      <div className="flex flex-1 flex-col p-5">
-        <p className="text-xs font-medium uppercase tracking-wider text-brand-2">{project.role}</p>
-        <p className="mt-2 flex-1 text-sm leading-relaxed text-muted">{project.tagline}</p>
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1.5">
-            {project.tags.slice(0, 3).map((t) => (
-              <Badge key={t}>{t}</Badge>
-            ))}
-          </div>
-          <ArrowUpRight className="size-5 shrink-0 text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />
-        </div>
-      </div>
-    </Link>
-  );
-}
-
 const serviceIcons: Record<Service["icon"], typeof Server> = {
   server: Server,
   rocket: Rocket,
@@ -131,7 +103,8 @@ export function ServicesGrid() {
   );
 }
 
-export function TestimonialsSection() {
+export async function TestimonialsSection() {
+  const testimonials = await getTestimonials();
   if (testimonials.length === 0) return null;
   return (
     <Container className="py-20">
