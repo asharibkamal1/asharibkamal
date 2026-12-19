@@ -9,6 +9,7 @@ import { getRow, resolveFields } from "@/modules/admin/queries";
 import { ResourceForm } from "@/modules/admin/resource-form";
 import { getResource } from "@/modules/admin/resources";
 import { buttonClass, PageHeader } from "@/modules/admin/ui";
+import { adminHref } from "@/modules/admin/paths";
 
 // Admin pages are per-request (behind a login), so instant-navigation validation does not apply.
 export const instant = false;
@@ -35,7 +36,7 @@ export default async function EditResourcePage({ params, searchParams }: PagePro
 
   return (
     <>
-      <Link href={`/admin/${resource.key}`} className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
+      <Link href={`${adminHref()}/${resource.key}`} className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
         <ArrowLeft className="size-4" /> {resource.title}
       </Link>
       <PageHeader
@@ -43,7 +44,7 @@ export default async function EditResourcePage({ params, searchParams }: PagePro
         actions={
           <>
             {resource.key === "posts" && (
-              <Link href={`/admin/preview/${id}`} target="_blank" className={buttonClass.outline}>
+              <Link href={`${adminHref()}/preview/${id}`} target="_blank" className={buttonClass.outline}>
                 <Eye className="size-4" /> Preview
               </Link>
             )}

@@ -1,6 +1,6 @@
 import "server-only";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
-import { Pool } from "pg";
+import { getPool } from "./pool";
 import * as schema from "./schema";
 
 /**
@@ -15,11 +15,7 @@ const globalForDb = globalThis as unknown as { __db?: Db };
 
 /** Shared database instance (one pool per process, reused across hot reloads in dev). */
 export async function getDb(): Promise<Db> {
-  if (!globalForDb.__db) {
-    const url = process.env.DATABASE_URL;
-    if (!url) throw new Error("DATABASE_URL is not set. Locally, run `npm run db:dev` and see .env.example.");
-    globalForDb.__db = drizzle(new Pool({ connectionString: url, max: 10 }), { schema });
-  }
+  if (!globalForDb.__db) globalForDb.__db = drizzle(getPool(), { schema });
   return globalForDb.__db;
 }
 

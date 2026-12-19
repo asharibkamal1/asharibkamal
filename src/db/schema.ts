@@ -1,5 +1,5 @@
 // Database schema (PostgreSQL, via Drizzle ORM). Generate migrations with: npm run db:generate
-import { boolean, date, index, integer, jsonb, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, boolean, date, index, integer, jsonb, pgTable, primaryKey, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -189,5 +189,60 @@ export const adminSessions = pgTable("admin_sessions", {
   email: text("email").notNull(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   userAgent: text("user_agent"),
+  /** "mfa": email link used, waiting for the two-factor code (short expiry). "active": fully signed in. */
+  stage: text("stage").notNull().default("active").$type<"mfa" | "active">(),
+  /** Wrong two-factor codes entered in this session; the session is destroyed after 5. */
+  failedAttempts: integer("failed_attempts").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Two-factor (authenticator app) settings for the admin. */
+export const adminMfa = pgTable("admin_mfa", {
+  email: text("email").primaryKey(),
+  /** TOTP secret, encrypted with ADMIN_ENCRYPTION_KEY (AES-256-GCM). */
+  secretEnc: text("secret_enc").notNull(),
+  enabled: boolean("enabled").notNull().default(false),
+  /** SHA-256 hashes of unused one-time recovery codes. */
+  recoveryHashes: text("recovery_hashes").array().notNull().default([]),
+  /** Last accepted 30-second time step — stops the same code being used twice. */
+  lastUsedStep: bigint("last_used_step", { mode: "number" }).notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ---------- Operations ----------
+
+/** Fixed-window counters for rate limits, daily spending caps and alert throttling. */
+export const rateCounters = pgTable(
+  "rate_counters",
+  {
+    key: text("key").notNull(),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.key, t.windowStart] })],
+);
+
+/** Every server error, readable in the admin. */
+export const errorLogs = pgTable(
+  "error_logs",
+  {
+    id: serial("id").primaryKey(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    source: text("source").notNull(),
+    method: text("method"),
+    url: text("url"),
+    user: text("user_label"),
+    ip: text("ip"),
+    message: text("message").notNull(),
+    stack: text("stack"),
+    digest: text("digest"),
+  },
+  (t) => [index("error_logs_created_idx").on(t.createdAt)],
+);
+
+/** Addresses that bounced or complained — never emailed again. */
+export const emailSuppressions = pgTable("email_suppressions", {
+  email: text("email").primaryKey(),
+  reason: text("reason").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

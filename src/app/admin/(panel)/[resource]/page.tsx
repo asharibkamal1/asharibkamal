@@ -5,6 +5,7 @@ import { requireAdmin } from "@/modules/admin/auth";
 import { listRows } from "@/modules/admin/queries";
 import { getResource } from "@/modules/admin/resources";
 import { buttonClass, PageHeader, Panel, Pill } from "@/modules/admin/ui";
+import { adminHref } from "@/modules/admin/paths";
 
 // Admin pages are per-request (behind a login), so instant-navigation validation does not apply.
 export const instant = false;
@@ -34,7 +35,7 @@ export default async function ResourceListPage({ params, searchParams }: PagePro
         title={resource.title}
         description={resource.description}
         actions={
-          <Link href={`/admin/${resource.key}/new`} className={buttonClass.primary}>
+          <Link href={`${adminHref()}/${resource.key}/new`} className={buttonClass.primary}>
             <Plus className="size-4" /> New {resource.singular}
           </Link>
         }
@@ -68,7 +69,7 @@ export default async function ResourceListPage({ params, searchParams }: PagePro
                 {resource.columns.map((c, i) => (
                   <td key={c} className="max-w-md px-4 py-3 align-top">
                     {i === 0 ? (
-                      <Link href={`/admin/${resource.key}/${encodeURIComponent(String(row.id))}`} className="line-clamp-2 font-medium hover:text-brand-2">
+                      <Link href={`${adminHref()}/${resource.key}/${encodeURIComponent(String(row.id))}`} className="line-clamp-2 font-medium hover:text-brand-2">
                         {String(row[c] ?? "(untitled)")}
                       </Link>
                     ) : (

@@ -8,6 +8,7 @@ import type { FormState } from "@/shared/lib/forms";
 import { requireAdmin } from "./auth";
 import { parseFields } from "./fields";
 import { getResource, type Resource } from "./resources";
+import { adminHref } from "./paths";
 
 function parseId(resource: Resource, id: string) {
   return resource.idKind === "serial" ? Number(id) : id;
@@ -68,7 +69,7 @@ export async function saveResource(key: string, id: string | null, _prev: FormSt
   }
 
   updateTag(resource.tag);
-  redirect(`/admin/${key}/${encodeURIComponent(savedId!)}?saved=1`);
+  redirect(`${adminHref()}/${key}/${encodeURIComponent(savedId!)}?saved=1`);
 }
 
 export async function deleteResource(key: string, id: string) {
@@ -78,5 +79,5 @@ export async function deleteResource(key: string, id: string) {
   const db = await getDb();
   await db.delete(resource.table).where(eq(resource.idColumn, parseId(resource, id)));
   updateTag(resource.tag);
-  redirect(`/admin/${key}?deleted=1`);
+  redirect(`${adminHref()}/${key}?deleted=1`);
 }

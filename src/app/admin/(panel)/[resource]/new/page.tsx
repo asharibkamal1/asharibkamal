@@ -8,6 +8,7 @@ import { resolveFields } from "@/modules/admin/queries";
 import { ResourceForm } from "@/modules/admin/resource-form";
 import { getResource } from "@/modules/admin/resources";
 import { PageHeader } from "@/modules/admin/ui";
+import { adminHref } from "@/modules/admin/paths";
 
 // Admin pages are per-request (behind a login), so instant-navigation validation does not apply.
 export const instant = false;
@@ -26,7 +27,7 @@ export default async function NewResourcePage({ params }: PageProps<"/admin/[res
 
   return (
     <>
-      <Link href={`/admin/${resource.key}`} className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
+      <Link href={`${adminHref()}/${resource.key}`} className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
         <ArrowLeft className="size-4" /> {resource.title}
       </Link>
       <PageHeader title={`New ${resource.singular}`} />

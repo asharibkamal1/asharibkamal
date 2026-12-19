@@ -39,6 +39,8 @@ RUN addgroup -S nodejs -g 1001 && adduser -S nextjs -u 1001 -G nodejs
 COPY --from=build --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=build --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=build --chown=nextjs:nodejs /app/public ./public
+# Admin helper scripts: send-test-email.mjs and admin-login-link.mjs (see the runbook).
+COPY --from=build --chown=nextjs:nodejs /app/scripts/send-test-email.mjs /app/scripts/admin-login-link.mjs ./scripts/
 USER nextjs
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

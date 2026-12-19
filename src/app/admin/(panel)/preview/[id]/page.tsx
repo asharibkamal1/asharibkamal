@@ -6,6 +6,7 @@ import { getRow } from "@/modules/admin/queries";
 import { getResource } from "@/modules/admin/resources";
 import { Pill } from "@/modules/admin/ui";
 import { PostBody } from "@/modules/blog";
+import { adminHref } from "@/modules/admin/paths";
 
 // Admin pages are per-request (behind a login), so instant-navigation validation does not apply.
 export const instant = false;
@@ -20,7 +21,7 @@ export default async function PreviewPage({ params }: PageProps<"/admin/preview/
   if (!post) notFound();
   return (
     <article>
-      <Link href={`/admin/posts/${id}`} className="mb-6 inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
+      <Link href={`${adminHref()}/posts/${id}`} className="mb-6 inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
         <ArrowLeft className="size-4" /> Back to editor
       </Link>
       <div className="mb-2 flex gap-2">

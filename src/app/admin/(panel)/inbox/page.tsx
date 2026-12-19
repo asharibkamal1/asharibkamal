@@ -2,11 +2,12 @@ import Link from "next/link";
 import { desc, eq, ne } from "drizzle-orm";
 import { Archive, Check, Mail, RotateCcw, Trash2 } from "lucide-react";
 import { getDb, schema } from "@/db";
-import { deleteMessage, deleteSubscriberRecord, setMessageStatus } from "@/modules/admin/admin-actions";
+import { deleteMessage, deleteSubscriberRecord, retryKitSignups, setMessageStatus } from "@/modules/admin/admin-actions";
 import { requireAdmin } from "@/modules/admin/auth";
 import { SubmitButton } from "@/modules/admin/form-controls";
 import { PageHeader, Panel, Pill } from "@/modules/admin/ui";
 import { cn } from "@/shared/ui/primitives";
+import { adminHref } from "@/modules/admin/paths";
 
 // Admin pages are per-request (behind a login), so instant-navigation validation does not apply.
 export const instant = false;
@@ -37,7 +38,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/admin/inbo
         {tabs.map((t) => (
           <Link
             key={t.id}
-            href={`/admin/inbox?tab=${t.id}`}
+            href={`${adminHref()}/inbox?tab=${t.id}`}
             className={cn("-mb-px border-b-2 px-3 py-2 text-sm", tab === t.id ? "border-brand-2 font-medium" : "border-transparent text-muted hover:text-foreground")}
           >
             {t.label}
@@ -120,11 +121,22 @@ async function Messages({ db, archived }: { db: Db; archived: boolean }) {
 
 async function Subscribers({ db }: { db: Db }) {
   const rows = await db.select().from(schema.subscribers).orderBy(desc(schema.subscribers.createdAt)).limit(500);
+  const notSent = await db.$count(schema.subscribers, eq(schema.subscribers.kitOk, false));
   return (
     <>
       <p className="mb-4 text-sm text-muted">
         Signups made on this site. Your full list (and confirmations, unsubscribes) lives in Kit — this is a backup log.
       </p>
+      {notSent > 0 && (
+        <Panel className="mb-4 flex flex-wrap items-center justify-between gap-3 border-amber-500/40">
+          <p className="text-sm">
+            <strong>{notSent}</strong> signup{notSent === 1 ? "" : "s"} didn&apos;t reach Kit (Kit was down, not configured, or the daily cap was hit).
+          </p>
+          <form action={retryKitSignups}>
+            <SubmitButton small>Retry sending to Kit</SubmitButton>
+          </form>
+        </Panel>
+      )}
       <Panel className="overflow-x-auto p-0">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-border text-xs uppercase tracking-wide text-muted">

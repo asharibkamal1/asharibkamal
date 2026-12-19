@@ -39,6 +39,12 @@ if ! grep -q '^POSTGRES_PASSWORD=' .env; then
   } >> .env
   echo "==> Generated database credentials in .env"
 fi
+# One-time: other server-only secrets (never printed). Read them on the server when you need them.
+add_secret() { grep -q "^$1=" .env || { echo "$1=$2" >> .env; echo "==> Generated $1 in .env"; }; }
+add_secret ADMIN_PATH "manage-$(openssl rand -hex 6)"
+add_secret ADMIN_ENCRYPTION_KEY "$(openssl rand -hex 32)"
+add_secret BACKUP_ENCRYPTION_KEY "$(openssl rand -hex 32)"
+
 # Read only what the build needs (never source .env: values contain spaces and <>).
 export BUILD_DATABASE_URL="$(grep -m1 "^BUILD_DATABASE_URL=" .env | cut -d= -f2-)"
 
