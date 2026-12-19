@@ -1,6 +1,7 @@
 "use server";
 
 import { field, type FormState, isProduction, isValidEmail, looksLikeBot } from "@/shared/lib/forms";
+import { clientIp, isRateLimited } from "@/shared/lib/rate-limit";
 import { isKitConfigured, subscribeToKit } from "./kit";
 
 export async function subscribe(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -15,6 +16,10 @@ export async function subscribe(_prev: FormState, formData: FormData): Promise<F
   // Pretend success to bots so they don't retry.
   if (looksLikeBot(formData)) {
     return { status: "success", message: "Almost done — check your inbox to confirm." };
+  }
+
+  if (isRateLimited(`newsletter:${await clientIp()}`, 10, 60 * 60 * 1000)) {
+    return { status: "error", message: "Too many signup attempts. Please try again in an hour.", values: { email } };
   }
 
   if (!isKitConfigured()) {

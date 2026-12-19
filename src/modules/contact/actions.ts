@@ -1,11 +1,13 @@
 "use server";
 
 import { field, type FormState, isProduction, isValidEmail, looksLikeBot } from "@/shared/lib/forms";
+import { clientIp, isRateLimited } from "@/shared/lib/rate-limit";
 import { budgets, projectTypes } from "./options";
 import { isResendConfigured, sendEmail } from "./resend";
 
 export async function sendContactMessage(_prev: FormState, formData: FormData): Promise<FormState> {
-  const name = field(formData, "name", 100);
+  // Newlines removed so the name is safe to use in the email subject line.
+  const name = field(formData, "name", 100).replace(/[\r\n]+/g, " ");
   const email = field(formData, "email", 254).toLowerCase();
   const projectType = field(formData, "projectType", 100);
   const budget = field(formData, "budget", 100);
@@ -25,6 +27,10 @@ export async function sendContactMessage(_prev: FormState, formData: FormData): 
 
   const ok: FormState = { status: "success", message: "Thanks! Your message is on its way — I'll get back to you by email." };
   if (looksLikeBot(formData)) return ok;
+
+  if (isRateLimited(`contact:${await clientIp()}`, 5, 60 * 60 * 1000)) {
+    return { status: "error", message: "You've sent several messages recently. Please try again in an hour, or email me directly.", values };
+  }
 
   const text = [
     `Name: ${name}`,
