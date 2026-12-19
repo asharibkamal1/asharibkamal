@@ -9,10 +9,13 @@ export async function sendEmail({
   subject,
   text,
   replyTo,
+  to = process.env.CONTACT_TO_EMAIL,
 }: {
   subject: string;
   text: string;
-  replyTo: string;
+  replyTo?: string;
+  /** Defaults to CONTACT_TO_EMAIL (the site owner). */
+  to?: string;
 }) {
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -22,8 +25,8 @@ export async function sendEmail({
     },
     body: JSON.stringify({
       from: process.env.CONTACT_FROM_EMAIL || "Website <onboarding@resend.dev>",
-      to: [process.env.CONTACT_TO_EMAIL],
-      reply_to: replyTo,
+      to: [to],
+      ...(replyTo ? { reply_to: replyTo } : {}),
       subject,
       text,
     }),
